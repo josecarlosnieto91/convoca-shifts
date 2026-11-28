@@ -1,3 +1,12 @@
+## [2.5.51] — 2026-11-27
+
+### Corregido
+
+- **La asignación bloquea la fila del turno, no la meta (#42).** Un turno sembrado o importado sin
+  `_id_responsable` ya no permite dos asignaciones simultáneas: el cerrojo es la fila de `wp_posts`,
+  que siempre existe. `apuntarse-proximo` relee la meta dentro del cerrojo y la segunda petición
+  recibe `ya_cubierto`.
+
 ## [2.5.50] — 2026-11-27
 
 ### Corregido

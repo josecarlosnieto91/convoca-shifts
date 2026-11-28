@@ -307,10 +307,14 @@ function convoca_shifts_rest_apuntarse_turno( WP_REST_Request $request ) {
 	global $wpdb;
 	$wpdb->query( 'START TRANSACTION' );
 
-	// Lock the shift record to prevent other concurrent assignments.
+	// Bloquea la FILA DEL TURNO, no la meta: si `_id_responsable` no existe (turno sembrado a
+	// mano o importado), bloquear la meta no bloquea nada y dos personas entraban a la vez (#42).
 	$current_responsable = $wpdb->get_var(
 		$wpdb->prepare(
-			"SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = '_id_responsable' FOR UPDATE",
+			"SELECT pm.meta_value FROM {$wpdb->posts} p
+         LEFT JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = '_id_responsable'
+         WHERE p.ID = %d AND p.post_type = 'centro_turno'
+         FOR UPDATE",
 			$post_id
 		)
 	);
@@ -553,6 +557,13 @@ function convoca_shifts_rest_apuntarse_proximo( WP_REST_Request $request ) {
 	if ( ! $turno_id ) {
 		$wpdb->query( 'ROLLBACK' );
 		return new \WP_Error( 'no_disponible', 'No hay turnos disponibles.', array( 'status' => 404 ) );
+	}
+
+	// El SELECT con FOR UPDATE bloquea la fila del turno; se relee la meta ya dentro del cerrojo.
+	// Si otro la cubrió mientras esperábamos, esta petición no vuelve a asignar (#42).
+	if ( (int) get_post_meta( $turno_id, '_id_responsable', true ) > 0 ) {
+		$wpdb->query( 'ROLLBACK' );
+		return new \WP_Error( 'ya_cubierto', 'Alguien se ha adelantado 😅', array( 'status' => 409 ) );
 	}
 
 	// Check if user already has a shift that overlaps.

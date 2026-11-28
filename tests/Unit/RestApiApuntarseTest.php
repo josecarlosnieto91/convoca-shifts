@@ -143,6 +143,40 @@ final class RestApiApuntarseTest extends TestCase {
 	}
 
 	/**
+	 * El cerrojo bloquea la fila del turno, exista o no la meta de responsable (#42).
+	 */
+	public function test_el_cerrojo_es_la_fila_del_turno_no_la_meta(): void {
+		$this->turno( 7, 'abierto_disponible', $this->futuro() );
+		unset( $GLOBALS['_wp_stores']['post_meta'][7]['_id_responsable'] );
+		$GLOBALS['_sh_db']['get_var_cola'] = array( '0', null );
+		$GLOBALS['_sh_db']['query_rc']     = array( 1, 0, 1 );
+
+		$r = $this->apuntarse( 7 );
+
+		$this->assertTrue( $r->get_data()['success'] );
+		$sql = implode( "\n", $GLOBALS['_sh_db']['consultas'] );
+		$this->assertStringContainsString( 'FROM wp_posts p', $sql, 'se bloquea el post, que siempre existe' );
+		$this->assertStringContainsString( 'LEFT JOIN wp_postmeta pm', $sql );
+		$this->assertStringContainsString( 'FOR UPDATE', $sql );
+		$this->assertStringContainsString( 'INSERT INTO wp_postmeta', implode( "\n", $GLOBALS['_sh_db']['consultas'] ), 'se inserta la meta que faltaba' );
+	}
+
+	/**
+	 * Un turno sembrado sin `_id_responsable` se puede asignar y queda con una sola meta.
+	 */
+	public function test_un_turno_sin_la_meta_se_asigna_igual(): void {
+		$this->turno( 8, 'abierto_disponible', $this->futuro() );
+		unset( $GLOBALS['_wp_stores']['post_meta'][8]['_id_responsable'] );
+		$GLOBALS['_sh_db']['get_var_cola'] = array( '0', null );
+		$GLOBALS['_sh_db']['query_rc']     = array( 1, 0, 1 );
+
+		$r = $this->apuntarse( 8 );
+
+		$this->assertTrue( $r->get_data()['success'] );
+		$this->assertStringContainsString( 'INSERT INTO wp_postmeta', implode( "\n", $GLOBALS['_sh_db']['consultas'] ) );
+	}
+
+	/**
 	 * El camino bueno: el turno queda a nombre de la persona, con su título y el aviso al centro.
 	 */
 	public function test_el_camino_bueno(): void {
