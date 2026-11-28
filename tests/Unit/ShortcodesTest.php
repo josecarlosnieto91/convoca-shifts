@@ -194,11 +194,33 @@ final class ShortcodesTest extends TestCase {
 	}
 
 	/**
-	 * El botón de apuntarse no sale sin sesión, y con ella sí, con su icono.
+	 * Sin sesión, el botón invita a entrar (#44).
 	 */
-	public function test_el_boton_de_apuntarse(): void {
-		$this->assertSame( '', \Convoca\Shifts\convoca_shifts_boton_apuntarse() );
+	public function test_el_boton_de_apuntarse_sin_sesion_invita_a_entrar(): void {
+		$html = \Convoca\Shifts\convoca_shifts_boton_apuntarse();
 
+		$this->assertStringContainsString( 'Ir a Acceso', $html, 'sin sesión se explica cómo entrar, no un hueco' );
+		$this->assertStringNotContainsString( 'convoca-shifts-btn-proximo', $html );
+	}
+
+	/**
+	 * Pendiente de aprobación: el mismo aviso que el calendario (#44).
+	 */
+	public function test_el_boton_de_apuntarse_pendiente_explica_la_aprobacion(): void {
+		$GLOBALS['_sh_logged'] = true;
+		$GLOBALS['_test_caps'] = array( 'gestionar_mis_turnos' => false, 'manage_options' => false );
+
+		$html = \Convoca\Shifts\convoca_shifts_boton_apuntarse();
+
+		$this->assertStringContainsString( 'pendiente de aprobación', $html, 'el mismo aviso que el calendario' );
+		$this->assertStringContainsString( 'convoca-shifts-public-notice warning', $html );
+		$this->assertStringNotContainsString( 'convoca-shifts-btn-proximo', $html );
+	}
+
+	/**
+	 * Con cuenta aprobada sale el botón con su icono.
+	 */
+	public function test_el_boton_de_apuntarse_con_cuenta_aprobada(): void {
 		$this->con_personal();
 
 		$html = \Convoca\Shifts\convoca_shifts_boton_apuntarse();

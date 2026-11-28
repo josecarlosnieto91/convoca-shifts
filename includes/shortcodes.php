@@ -66,6 +66,32 @@ function convoca_shifts_register_scripts(): void {
 	);
 }
 
+/**
+ * Aviso de estado de la cuenta, común al calendario y al botón (#44).
+ *
+ * @return string HTML del aviso, o cadena vacía si la cuenta puede apuntarse.
+ */
+function convoca_shifts_aviso_cuenta(): string {
+	if ( ! is_user_logged_in() ) {
+		$access_url = (string) get_option( 'convoca_shifts_access_page_url', '' );
+		if ( '' === trim( $access_url ) ) {
+			$access_url = wp_login_url();
+		}
+
+		return '<div class="convoca-shifts-public-notice"><p>💡 '
+			. esc_html__( 'Este es el cuadrante actual. Si eres voluntario/a, inicia sesión para apuntarte a un turno.', 'convoca-shifts' )
+			. ' <a href="' . esc_url( $access_url ) . '">' . esc_html__( 'Ir a Acceso', 'convoca-shifts' ) . '</a></p></div>';
+	}
+
+	if ( ! current_user_can( 'gestionar_mis_turnos' ) && ! current_user_can( 'manage_options' ) ) {
+		return '<div class="convoca-shifts-public-notice warning"><p>⏳ '
+			. esc_html__( 'Tu cuenta está pendiente de aprobación. Podrás apuntarte a turnos en cuanto un administrador te active.', 'convoca-shifts' )
+			. '</p></div>';
+	}
+
+	return '';
+}
+
 // Shortcode: [calendario_centro].
 add_shortcode( 'convoca_calendario', 'Convoca\Shifts\convoca_shifts_calendario_centro' );
 /**
@@ -79,21 +105,8 @@ function convoca_shifts_calendario_centro() {
 
 	ob_start();
 
-	if ( ! is_user_logged_in() ) {
-		// Sin configurar no se pone '#': un enlace que no lleva a ninguna parte es peor que no ponerlo.
-		// El respaldo es la página de acceso de WordPress, que siempre existe.
-		$access_url = (string) get_option( 'convoca_shifts_access_page_url', '' );
-		if ( '' === trim( $access_url ) ) {
-			$access_url = wp_login_url();
-		}
-		echo '<div class="convoca-shifts-public-notice">';
-		echo '<p>💡 ' . esc_html__( 'Este es el cuadrante actual. Si eres voluntario/a, inicia sesión para apuntarte a un turno.', 'convoca-shifts' ) . ' <a href="' . esc_url( $access_url ) . '">' . esc_html__( 'Ir a Acceso', 'convoca-shifts' ) . '</a></p>';
-		echo '</div>';
-	} elseif ( is_user_logged_in() && ( ! current_user_can( 'gestionar_mis_turnos' ) && ! current_user_can( 'manage_options' ) ) ) {
-		echo '<div class="convoca-shifts-public-notice warning">';
-		echo '<p>⏳ ' . esc_html__( 'Tu cuenta está pendiente de aprobación. Podrás apuntarte a turnos en cuanto un administrador te active.', 'convoca-shifts' ) . '</p>';
-		echo '</div>';
-	}
+	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML propio, escapado dentro.
+	echo convoca_shifts_aviso_cuenta();
 	?>
 	<div id="convoca-shifts-calendario-container" class="convoca-shifts-calendario-wrapper">
 		<div class="convoca-shifts-leyenda">
@@ -187,8 +200,9 @@ add_shortcode( 'convoca_boton_apuntarse', 'Convoca\Shifts\convoca_shifts_boton_a
  * @return mixed
  */
 function convoca_shifts_boton_apuntarse() {
-	if ( ! is_user_logged_in() || ( ! current_user_can( 'gestionar_mis_turnos' ) && ! current_user_can( 'manage_options' ) ) ) {
-		return '';
+	$aviso = convoca_shifts_aviso_cuenta();
+	if ( '' !== $aviso ) {
+		return $aviso;
 	}
 
 	wp_enqueue_script( 'convoca-shifts-calendario' ); // reuse the script for data.
