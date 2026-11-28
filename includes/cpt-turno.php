@@ -1462,11 +1462,16 @@ function convoca_shifts_check_user_overlap( $user_id, $start_time, $end_time, $e
 	// Normalize to Y-m-d H:i:s without shifting timezones.
 	try {
 		$dt_start = is_numeric( $start_time ) ? new \DateTime( '@' . $start_time ) : new \DateTime( $start_time );
-		$dt_end   = is_numeric( $end_time ) ? new \DateTime( '@' . $end_time ) : new \DateTime( $end_time );
 
-		// If it was a timestamp, it's UTC, so we should convert to local if needed,.
-		// but here we assume the input string is already local or both are consistent.
-		// To be safe, we just use the format that the DB uses.
+		// `_hora_fin` se guarda como HH:MM. Si llega así, la fecha es la del inicio: antes se
+		// construía con la fecha de hoy y la comparación textual nunca detectaba el solapamiento
+		// por el final (shifts#41).
+		if ( is_string( $end_time ) && preg_match( '/^\d{1,2}:\d{2}$/', trim( $end_time ) ) ) {
+			$dt_end = new \DateTime( $dt_start->format( 'Y-m-d' ) . ' ' . trim( $end_time ) );
+		} else {
+			$dt_end = is_numeric( $end_time ) ? new \DateTime( '@' . $end_time ) : new \DateTime( $end_time );
+		}
+
 		$start_str = $dt_start->format( 'Y-m-d H:i:s' );
 		$end_str   = $dt_end->format( 'Y-m-d H:i:s' );
 	} catch ( \Exception $e ) {
@@ -1491,7 +1496,7 @@ function convoca_shifts_check_user_overlap( $user_id, $start_time, $end_time, $e
            AND pm_resp.meta_value = %d
            AND p.ID != %d
            AND pm_ini.meta_value < %s
-           AND pm_fin.meta_value > %s
+           AND CONCAT(SUBSTRING(pm_ini.meta_value,1,10),' ',pm_fin.meta_value) > %s
            AND (pm_est.meta_value IS NULL OR pm_est.meta_value != 'cerrado')
            AND (pm_real.meta_value IS NULL OR pm_real.meta_value != 'no_asistio')
          LIMIT 1 FOR UPDATE",
@@ -1522,7 +1527,7 @@ function convoca_shifts_check_user_overlap( $user_id, $start_time, $end_time, $e
            AND pm_resp.meta_value = %d
            AND p.ID != %d
            AND pm_ini.meta_value < %s
-           AND pm_fin.meta_value > %s
+           AND CONCAT(SUBSTRING(pm_ini.meta_value,1,10),' ',pm_fin.meta_value) > %s
            AND (pm_est.meta_value IS NULL OR pm_est.meta_value != 'cerrado')
            AND (pm_real.meta_value IS NULL OR pm_real.meta_value != 'no_asistio')
          LIMIT 1",

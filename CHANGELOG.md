@@ -1,3 +1,11 @@
+## [2.5.50] — 2026-11-27
+
+### Corregido
+
+- **El solapamiento por el final ya se detecta (#41).** `_hora_fin` (HH:MM) se convierte con la fecha
+  del turno, no con la de hoy; la consulta compara el fin completo del turno existente. 10:00–13:00
+  y 12:00–15:00 del mismo día chocan; días distintos y el turno que empieza al acabar el anterior no.
+
 ## [2.5.49] — 2026-11-27
 
 ### Corregido

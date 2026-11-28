@@ -99,6 +99,33 @@ final class TurnoReglasTest extends TestCase {
 	}
 
 	/**
+	 * Una hora final HH:MM toma la fecha del inicio, no la de hoy (shifts#41).
+	 */
+	public function test_la_hora_fin_sin_fecha_toma_la_fecha_de_inicio(): void {
+		$this->devolver_conflicto( null );
+
+		\Convoca\Shifts\convoca_shifts_check_user_overlap( 9, '2026-10-26 10:00:00', '13:00' );
+
+		$sql = (string) ( $GLOBALS['_sh_db']['consultas'][0] ?? '' );
+
+		$this->assertStringContainsString( '2026-10-26 13:00:00', $sql, 'el fin se compara con la fecha del turno' );
+		$this->assertStringNotContainsString( gmdate( 'Y-m-d' ) . ' 13:00:00', $sql, 'nunca con la fecha de hoy' );
+	}
+
+	/**
+	 * El fin guardado (HH:MM) se convierte con la fecha de inicio del turno existente.
+	 */
+	public function test_el_fin_guardado_se_compara_como_fecha_completa(): void {
+		$this->devolver_conflicto( null );
+
+		\Convoca\Shifts\convoca_shifts_check_user_overlap( 9, '2026-10-26 12:00:00', '2026-10-26 15:00:00' );
+
+		$sql = (string) ( $GLOBALS['_sh_db']['consultas'][0] ?? '' );
+
+		$this->assertStringContainsString( "CONCAT(SUBSTRING(pm_ini.meta_value,1,10),' ',pm_fin.meta_value) >", $sql, 'el fin del turno existente se compara con su fecha de inicio' );
+	}
+
+	/**
 	 * Cuando se pide para actualizar, la consulta bloquea la fila: sin eso dos peticiones a la vez
 	 * pueden pasar las dos la comprobación y dejar a la persona apuntada dos veces.
 	 */
