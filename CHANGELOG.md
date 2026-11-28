@@ -1,3 +1,10 @@
+## [2.5.52] — 2026-11-27
+
+### Corregido
+
+- **El calendario y el iCal ya no se cortan sin avisar (#43).** `/turnos` devuelve todos los turnos
+  del rango consultado (antes 200) y el feed iCal todos los del voluntario en su periodo (antes 300).
+
 ## [2.5.51] — 2026-11-27
 
 ### Corregido
