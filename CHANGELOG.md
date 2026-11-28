@@ -1,3 +1,11 @@
+## [2.5.49] — 2026-11-27
+
+### Corregido
+
+- **El calendario se recorre con teclado (#40).** El área desplazable de FullCalendar recibe
+  `tabindex="0"`, `role="region"` y un nombre que explica usar las flechas; desaparece
+  `scrollable-region-focusable` en escritorio.
+
 ## [2.5.48] — 2026-11-27
 
 ### Corregido
