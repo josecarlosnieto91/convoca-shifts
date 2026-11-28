@@ -555,23 +555,6 @@ function convoca_shifts_rest_apuntarse_proximo( WP_REST_Request $request ) {
 		return new \WP_Error( 'no_disponible', 'No hay turnos disponibles.', array( 'status' => 404 ) );
 	}
 
-	// Lock user's future shifts to prevent overlap race conditions.
-	$wpdb->query(
-		$wpdb->prepare(
-			"SELECT pm.post_id FROM {$wpdb->postmeta} pm
-         JOIN {$wpdb->postmeta} pm_fecha ON pm.post_id = pm_fecha.post_id AND pm_fecha.meta_key = '_fecha_inicio'
-         JOIN {$wpdb->posts} p ON p.ID = pm.post_id
-         WHERE pm.meta_key = '_id_responsable'
-           AND pm.meta_value = %d
-           AND pm_fecha.meta_value > %s
-           AND p.post_type = 'centro_turno'
-           AND p.post_status = 'publish'
-         FOR UPDATE",
-			$user_id,
-			$now
-		)
-	);
-
 	// Check if user already has a shift that overlaps.
 	$hora_fin_candidate     = get_post_meta( $turno_id, '_hora_fin', true );
 	$fecha_inicio_candidate = get_post_meta( $turno_id, '_fecha_inicio', true );
