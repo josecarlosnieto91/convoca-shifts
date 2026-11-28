@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Shifts
  * Plugin URI:        https://getconvoca.app
  * Description:       Volunteer shift management for community centers.
- * Version: 2.5.52
+ * Version: 2.5.53
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3

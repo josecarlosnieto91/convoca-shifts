@@ -1,3 +1,11 @@
+## [2.5.53] — 2026-11-27
+
+### Corregido
+
+- **El shortcode del botón ya no deja un hueco (#44).** Sin sesión muestra la invitación a acceder y,
+  con la cuenta pendiente de aprobación, el mismo aviso que el calendario. Con la cuenta aprobada
+  sigue mostrando «Me apunto al siguiente turno libre».
+
 ## [2.5.52] — 2026-11-27
 
 ### Corregido
