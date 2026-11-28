@@ -289,6 +289,13 @@ jQuery(document).ready(function ($) {
             var nextBtn = calendarEl.querySelector('.fc-next-button');
             if (prevBtn) prevBtn.setAttribute('aria-label', 'Anterior');
             if (nextBtn) nextBtn.setAttribute('aria-label', 'Siguiente');
+            // El área desplazable del calendario tiene que poder recorrerse con teclado y
+            // anunciarse como región; si no, axe marca scrollable-region-focusable (#40).
+            calendarEl.querySelectorAll('.fc-scroller, .fc-scroller-liquid-absolute').forEach(function (scroller) {
+                scroller.setAttribute('tabindex', '0');
+                scroller.setAttribute('role', 'region');
+                scroller.setAttribute('aria-label', 'Turnos del calendario. Usa las flechas para recorrerlos.');
+            });
             window.convocaShiftsCalendarInstance = calendar;
 
             // Load Proximo Libre for summary
