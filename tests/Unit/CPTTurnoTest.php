@@ -54,6 +54,65 @@ class CPTTurnoTest extends TestCase
         return $post;
     }
 
+    // ── metas internas en /wp/v2/centro_turno (shifts#4) ─────────────────────────
+
+    /**
+     * Sin permiso, la respuesta REST del CPT pierde las metas internas.
+     */
+    public function test_sin_permiso_las_metas_internas_no_salen_por_rest(): void
+    {
+        $GLOBALS['_test_caps']['convoca_shifts_manage_turnos'] = false;
+        $GLOBALS['_test_caps']['manage_options'] = false;
+        $response = new \WP_REST_Response(
+            [
+                'id' => 77,
+                'title' => ['rendered' => '🟢 Cubierto - Ada Lovelace'],
+                'meta' => [
+                    '_fecha_inicio' => '2026-11-13 10:00:00',
+                    '_estado' => 'abierto_disponible',
+                    '_id_responsable' => 9,
+                    '_notas' => 'Llevar llaves',
+                    '_necesita_apoyo' => 1,
+                    '_monitor' => 'Grace',
+                    '_estado_real' => 'realizado',
+                    '_convoca_ausencia_motivo' => 'Médico',
+                    '_convoca_fecha_aviso' => '2026-11-12',
+                ],
+            ]
+        );
+
+        $meta = \Convoca\Shifts\convoca_shifts_filtrar_metas_privadas($response)->get_data()['meta'];
+
+        $this->assertArrayHasKey('_fecha_inicio', $meta, 'la fecha pública sigue');
+        $this->assertArrayHasKey('_estado', $meta, 'el estado público sigue');
+        $this->assertStringNotContainsString('Ada', $response->get_data()['title']['rendered'], 'el título público no lleva el nombre');
+        $this->assertSame('🟢 Cubierto', $response->get_data()['title']['rendered']);
+        foreach (['_id_responsable', '_notas', '_necesita_apoyo', '_monitor', '_estado_real', '_convoca_ausencia_motivo', '_convoca_fecha_aviso'] as $clave) {
+            $this->assertArrayNotHasKey($clave, $meta, "sin sesión no viaja $clave");
+        }
+    }
+
+    /**
+     * Con gestión de turnos, el detalle interno se conserva.
+     */
+    public function test_con_permiso_las_metas_internas_se_conservan(): void
+    {
+        $GLOBALS['_test_caps']['convoca_shifts_manage_turnos'] = true;
+        $response = new \WP_REST_Response(
+            [
+                'meta' => [
+                    '_notas' => 'Llevar llaves',
+                    '_id_responsable' => 9,
+                ],
+            ]
+        );
+
+        $meta = \Convoca\Shifts\convoca_shifts_filtrar_metas_privadas($response)->get_data()['meta'];
+
+        $this->assertSame('Llevar llaves', $meta['_notas']);
+        $this->assertSame(9, $meta['_id_responsable']);
+    }
+
     // ── Title: cerrado ───────────────────────────────
 
     public function test_sync_cerrado_title(): void

@@ -1,3 +1,11 @@
+## [2.5.48] — 2026-11-27
+
+### Corregido
+
+- **La API pública de turnos no expone planificación interna (#4).** `/turnos` solo sirve estado y
+  actividad sin sesión; `/wp/v2/centro_turno` filtra las metas internas y el título público deja de
+  llevar el nombre del responsable o del monitor. Con `convoca_shifts_manage_turnos` se mantiene el detalle.
+
 ## [2.5.47] — 2026-11-11
 
 ### Corregido

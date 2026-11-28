@@ -124,13 +124,51 @@ function convoca_shifts_sync_turno_on_save( mixed $post_id, mixed $post, mixed $
  * @param \WP_REST_Response $response Respuesta del turno.
  * @return \WP_REST_Response
  */
-function convoca_shifts_filtrar_metas_privadas( $response ) {
+/**
+ * Título público de un turno: estado, sin nombre de responsable ni monitor.
+ *
+ * @param string $estado         Estado del turno.
+ * @param int    $responsable_id Persona que lo cubre.
+ * @return string
+ */
+function convoca_shifts_titulo_publico( $estado, $responsable_id ) {
+	if ( 'cerrado' === $estado ) {
+		return '🔴 Centro Cerrado';
+	}
+	if ( 'abierto_ocupado' === $estado ) {
+		return '🔵 Ocupado';
+	}
+	if ( (int) $responsable_id > 0 ) {
+		return '🟢 Cubierto';
+	}
+	return '🟡 Pendiente';
+}
+
+/**
+ * Quita de la respuesta REST del turno lo que no es público.
+ *
+ * @param \WP_REST_Response $response Respuesta del turno.
+ * @return \WP_REST_Response
+ */
+function convoca_shifts_filtrar_metas_privadas( \WP_REST_Response $response ): \WP_REST_Response {
 	if ( current_user_can( 'convoca_shifts_manage_turnos' ) || current_user_can( 'manage_options' ) ) {
 		return $response;
 	}
 
 	$datos = $response->get_data();
+	$id    = (int) ( $datos['id'] ?? 0 );
+	$meta  = ( isset( $datos['meta'] ) && is_array( $datos['meta'] ) ) ? $datos['meta'] : array();
+
+	// El título guardado lleva el nombre del responsable o del monitor. Sin permiso,
+	// /wp/v2/centro_turno debe devolver solo el estado (#4).
+	if ( isset( $datos['title']['rendered'] ) && $id > 0 ) {
+		$estado                     = (string) ( $meta['_estado'] ?? get_post_meta( $id, '_estado', true ) );
+		$resp_id                    = (int) ( $meta['_id_responsable'] ?? get_post_meta( $id, '_id_responsable', true ) );
+		$datos['title']['rendered'] = convoca_shifts_titulo_publico( $estado, $resp_id );
+	}
+
 	if ( ! isset( $datos['meta'] ) || ! is_array( $datos['meta'] ) ) {
+		$response->set_data( $datos );
 		return $response;
 	}
 

@@ -257,7 +257,7 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 
 			$events[] = array(
 				'id'            => $post_id,
-				'title'         => html_entity_decode( $title ),
+				'title'         => $puede_ver_planificacion ? html_entity_decode( $title ) : convoca_shifts_titulo_publico( $estado, $responsable_id ),
 				'start'         => $event_start,
 				'end'           => $event_end,
 				'color'         => $color,

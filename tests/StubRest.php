@@ -53,6 +53,16 @@ if ( ! class_exists( 'WP_REST_Response' ) ) {
 		public function get_status() {
 			return $this->status;
 		}
+
+		/**
+		 * Reemplaza los datos.
+		 *
+		 * @param mixed $data Datos.
+		 * @return void
+		 */
+		public function set_data( $data ) {
+			$this->data = $data;
+		}
 	}
 }
 

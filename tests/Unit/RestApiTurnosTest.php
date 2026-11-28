@@ -79,6 +79,24 @@ final class RestApiTurnosTest extends TestCase {
 	}
 
 	/**
+	 * El título público tampoco lleva el nombre de quien cubre el turno.
+	 */
+	public function test_sin_permiso_el_titulo_no_lleva_el_nombre_del_responsable(): void {
+		$this->turno( 1, 'abierto_disponible', 7 );
+		$GLOBALS['_wp_stores']['usuarios'][7] = (object) array(
+			'ID'           => 7,
+			'display_name' => 'Ada Lovelace',
+			'first_name'   => 'Ada',
+		);
+		$this->sin_permisos();
+
+		$evento = $this->evento( 0 );
+
+		$this->assertSame( '🟢 Cubierto', $evento['title'], 'sin sesión, solo el estado' );
+		$this->assertStringNotContainsString( 'Ada', $evento['title'] );
+	}
+
+	/**
 	 * Con permiso de gestión, sí viene el detalle: es para quien organiza.
 	 */
 	public function test_con_permiso_se_sirve_el_detalle(): void {
