@@ -86,6 +86,34 @@ class IcalTest extends TestCase {
 		$this->assertStringContainsString( 'UID:', $codigo );
 	}
 
+	/**
+	 * El feed no se corta a 300: 350 turnos del periodo salen todos (shifts#43).
+	 */
+	public function test_el_feed_no_pierde_turnos_por_el_tope(): void {
+		$GLOBALS['_wp_stores']['posts'] = array();
+		$GLOBALS['_wp_stores']['post_meta'] = array();
+		for ( $i = 1; $i <= 350; $i++ ) {
+			$fecha = gmdate( 'Y-m-d H:i:s', strtotime( '2027-01-01 10:00:00' ) + ( $i * 3600 ) );
+			$GLOBALS['_wp_stores']['posts'][ $i ] = new \WP_Post(
+				array(
+					'ID'          => $i,
+					'post_type'   => 'centro_turno',
+					'post_status' => 'publish',
+					'post_title'  => 'Turno ' . $i,
+				)
+			);
+			$GLOBALS['_wp_stores']['post_meta'][ $i ] = array(
+				'_fecha_inicio'   => $fecha,
+				'_hora_fin'       => '13:00',
+				'_id_responsable' => 7,
+			);
+		}
+
+		$feed = $this->llamar( 'feed', array( 7 ) );
+
+		$this->assertSame( 350, substr_count( $feed, 'BEGIN:VEVENT' ), 'ningún turno del periodo se queda fuera' );
+	}
+
 	public function test_el_testigo_no_se_puede_adivinar(): void {
 		$codigo = $this->codigo();
 		$this->assertStringContainsString( 'hash_hmac', $codigo, 'El testigo tiene que ir firmado con la sal del sitio' );

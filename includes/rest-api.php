@@ -118,7 +118,7 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 
 	$args = array(
 		'post_type'      => 'centro_turno',
-		'posts_per_page' => 200,
+		'posts_per_page' => -1, // Todos los del rango: el corte a 200 era silencioso (shifts#43).
 		'no_found_rows'  => true,
 		'post_status'    => 'publish',
 	);

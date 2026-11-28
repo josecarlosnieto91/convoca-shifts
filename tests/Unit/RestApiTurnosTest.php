@@ -232,6 +232,18 @@ final class RestApiTurnosTest extends TestCase {
 	}
 
 	/**
+	 * Con 250 turnos en el rango, el calendario los devuelve todos (shifts#43).
+	 */
+	public function test_el_calendario_no_se_corta_a_200(): void {
+		for ( $i = 1; $i <= 250; $i++ ) {
+			$this->turno( $i, 'abierto_disponible', 0, gmdate( 'Y-m-d H:i:s', strtotime( '2027-01-01 10:00:00' ) + ( $i * 60 ) ) );
+		}
+		$this->sin_permisos();
+
+		$this->assertCount( 250, $this->eventos() );
+	}
+
+	/**
 	 * El primer evento.
 	 *
 	 * @param int $indice Índice.

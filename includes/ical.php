@@ -174,7 +174,7 @@ class Ical {
 			array(
 				'post_type'      => 'centro_turno',
 				'post_status'    => 'publish',
-				'posts_per_page' => 300,
+				'posts_per_page' => -1, // Sin tope: el feed no puede perder turnos del periodo (shifts#43).
 				'orderby'        => 'meta_value',
 				'meta_key'       => '_fecha_inicio',
 				'order'          => 'ASC',
