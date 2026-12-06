@@ -107,9 +107,14 @@ class BotonYListadoTurnosTest extends TestCase {
 			'Escapar la cadena entera era el defecto #18: el código salía a la vista.'
 		);
 		$this->assertStringContainsString(
-			'esc_html( $nombre_mostrar )',
+			"current_user_can( 'convoca_shifts_manage_turnos' )",
 			$src,
-			'El nombre del responsable viene del usuario: se escapa al construir.'
+			'El nombre solo se pinta a quien gestiona turnos (shifts#64).'
+		);
+		$this->assertStringContainsString(
+			"esc_html__( 'Cubierto', 'convoca-shifts' )",
+			$src,
+			'A un visitante se le dice que está cubierto, sin nombre.'
 		);
 	}
 

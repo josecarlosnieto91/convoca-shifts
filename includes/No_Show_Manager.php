@@ -154,7 +154,11 @@ class No_Show_Manager {
 	 */
 	public static function handle_attendance_change( int $post_id, int $user_id, string $status, ?string $date = null ): array {
 		if ( 'no_asistio' === $status ) {
-			self::record_no_show( $user_id, $post_id, $date );
+			// Solo se avisa en la transición real: guardar otra vez el mismo estado reenviaba el
+			// correo mientras el contador siguiera en el umbral (shifts#60).
+			if ( ! self::record_no_show( $user_id, $post_id, $date ) ) {
+				return array();
+			}
 
 			$settings = self::get_settings();
 			$count    = self::count_in_window( $user_id, $settings['ventana_dias'] );

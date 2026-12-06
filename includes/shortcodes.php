@@ -499,11 +499,13 @@ function convoca_shifts_proximos_turnos( mixed $atts ) {
 		if ( $responsable_id > 0 ) {
 			$user = get_userdata( $responsable_id );
 			if ( $user ) {
-				$nombre_mostrar = ! empty( $user->first_name ) ? $user->first_name : $user->display_name;
-				// El nombre se escapa AQUÍ (viene del usuario) y el HTML de la etiqueta se añade después:
-				// antes se imprimía todo con esc_html() y el resultado era el código a la vista
-				// (`<span style="color:var(--conv-accent-strong, #b05500)...">`), y escaparlo de otra forma habría metido el nombre sin escapar.
-				$responsable_texto = ' — 👤 ' . esc_html( $nombre_mostrar );
+				// Quién cubre un turno es dato de gestión: a un visitante solo se le dice que está
+				// cubierto. La REST y el título del CPT ya siguen esa política (shifts#64).
+				$puede_ver = current_user_can( 'convoca_shifts_manage_turnos' );
+
+				$responsable_texto = $puede_ver
+					? ' — 👤 ' . esc_html( ! empty( $user->first_name ) ? $user->first_name : $user->display_name )
+					: ' — ✅ ' . esc_html__( 'Cubierto', 'convoca-shifts' );
 			}
 		} else {
 			$responsable_texto = ' — <span style="color:var(--conv-accent-strong, #b05500); font-weight:bold;">⚠️ ' . esc_html__( 'Sin cubrir', 'convoca-shifts' ) . '</span>';

@@ -54,7 +54,11 @@ class Hour_Sync {
 		// no se acredita nada. Revocar sí se permite siempre: si un turno pasa a «no asistió», las horas
 		// que hubiera hay que quitarlas, y eso es limpieza, no acreditación.
 
-		if ( 'no_asistio' !== $status && ! \Convoca\Core\Hour_Ledger::puede_acreditar_horas( $user_id ) ) {
+		// Solo `realizado` acredita y necesita la puerta del libro. Cualquier otro estado es
+		// limpieza: si a la persona se le cerró la puerta, cambiar el turno a `pendiente`,
+		// `justificada` o `cancelada_aviso` tiene que poder retirar las horas ya acreditadas
+		// (shifts#57).
+		if ( 'realizado' === $status && ! \Convoca\Core\Hour_Ledger::puede_acreditar_horas( $user_id ) ) {
 			return;
 		}
 
@@ -93,6 +97,13 @@ class Hour_Sync {
 					$start_timestamp = strtotime( $fecha_inicio );
 					$fecha_date      = wp_date( 'Y-m-d', $start_timestamp );
 					$end_timestamp   = strtotime( $fecha_date . ' ' . $hora_fin . ':00' );
+
+					// Un turno que cruza la medianoche (22:00-02:00) acaba al día siguiente. Sin
+					// esto, el fin quedaba antes del inicio y no se acreditaba nada, sin aviso
+					// (shifts#59). Es la misma regla que `Ical::fin_de()`.
+					if ( $end_timestamp && $end_timestamp <= $start_timestamp ) {
+						$end_timestamp = strtotime( $fecha_date . ' ' . $hora_fin . ':00 +1 day' );
+					}
 				} else {
 					$start_timestamp = $fecha_inicio ? strtotime( $fecha_inicio ) : strtotime( $post->post_date );
 					$end_timestamp   = $hora_fin ? strtotime( $hora_fin ) : 0;

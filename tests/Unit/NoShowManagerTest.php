@@ -79,6 +79,24 @@ class NoShowManagerTest extends TestCase
         $this->assertSame(['user1@example.com'], $GLOBALS['_wp_stores']['emails'][0]['to']);
     }
 
+    /**
+     * Volver a guardar el mismo estado no reenvía el aviso (shifts#60).
+     */
+    public function test_el_mismo_estado_no_reenvia_el_aviso(): void
+    {
+        update_option('convoca_shifts_aviso_socio_en', 2);
+        update_option('convoca_shifts_ventana_dias', 90);
+
+        No_Show_Manager::handle_attendance_change(10, 1, 'no_asistio');
+        $segundo = No_Show_Manager::handle_attendance_change(11, 1, 'no_asistio');
+        $this->assertSame(['socio'], $segundo);
+        $this->assertCount(1, $GLOBALS['_wp_stores']['emails']);
+
+        // El mismo turno, otra vez «no asistió»: no hay transición y no hay correo.
+        No_Show_Manager::handle_attendance_change(11, 1, 'no_asistio');
+        $this->assertCount(1, $GLOBALS['_wp_stores']['emails'], 'el aviso no se duplica');
+    }
+
     // ── D11: aviso al admin cada N faltas ────────────────────
 
     public function test_admin_notice_at_third_and_sixth(): void

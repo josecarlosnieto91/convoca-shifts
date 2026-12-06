@@ -252,19 +252,24 @@ class Ical {
 	 * @return string Fin (Y-m-d H:i:s).
 	 */
 	private static function fin_de( string $inicio_local, string $hora_fin ): string {
-		$dia = substr( $inicio_local, 0, 10 );
+		// Con `DateTimeImmutable` en la zona del sitio: `strtotime()` interpretaba la cadena local
+		// como UTC y `wp_date()` la pintaba en local, así que el fin salía una o dos horas tarde
+		// en Europe/Madrid (shifts#62). En UTC no se notaba.
+		$tz     = wp_timezone();
+		$inicio = new \DateTimeImmutable( $inicio_local, $tz );
 
 		if ( preg_match( '/^\d{1,2}:\d{2}$/', $hora_fin ) ) {
-			$hora_fin = strlen( $hora_fin ) === 4 ? '0' . $hora_fin : $hora_fin;
-			$fin      = $dia . ' ' . $hora_fin . ':00';
-			if ( strtotime( $fin ) <= strtotime( $inicio_local ) ) {
-				$fin = (string) wp_date( 'Y-m-d H:i:s', (int) strtotime( $fin . ' +1 day' ) );
+			$hora_fin = str_pad( $hora_fin, 5, '0', STR_PAD_LEFT );
+			$fin      = new \DateTimeImmutable( $inicio->format( 'Y-m-d' ) . ' ' . $hora_fin . ':00', $tz );
+
+			if ( $fin <= $inicio ) {
+				$fin = $fin->modify( '+1 day' );
 			}
 
-			return $fin;
+			return $fin->format( 'Y-m-d H:i:s' );
 		}
 
-		return (string) wp_date( 'Y-m-d H:i:s', (int) strtotime( $inicio_local . ' +4 hours' ) );
+		return $inicio->modify( '+4 hours' )->format( 'Y-m-d H:i:s' );
 	}
 
 	/**

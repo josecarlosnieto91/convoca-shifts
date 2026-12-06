@@ -93,6 +93,11 @@ final class SemanasTurnosTest extends TestCase {
 		$this->assertContains( 'turno_creado', array_column( $GLOBALS['_sh_registro'], 'action' ) );
 		$this->assertContains( 'origen', array_keys( $GLOBALS['_sh_registro'][0]['data'] ), 'se dice de dónde viene' );
 		$this->assertContains( 'convoca_shifts_resumen_turnos_semana', $GLOBALS['_wp_stores']['transients_borrados'] ?? array(), 'la caché del resumen se invalida' );
+
+		// La hora de fin se copia TAL CUAL: `strtotime('13:00')` la leía como UTC y `wp_date()` la
+		// pintaba en local, así que el duplicado acababa a las 14:00 o 15:00 (shifts#63).
+		$nuevo = $this->nuevo_id();
+		$this->assertSame( '13:00', $GLOBALS['_wp_stores']['post_meta'][ $nuevo ]['_hora_fin'] ?? null );
 	}
 
 	/**

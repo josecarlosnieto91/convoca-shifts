@@ -1,3 +1,21 @@
+## [2.5.55] — 2026-12-06
+
+### Corregido
+
+- **Revocar horas ya no queda bloqueado por la puerta del libro (#57).** La puerta solo se aplica
+  al acreditar (`realizado`); cualquier otro estado puede retirar lo acreditado.
+- **Los turnos que cruzan la medianoche acreditan lo que duran (#59).** 22:00-02:00 son cuatro horas,
+  no cero, sin aviso.
+- **Los avisos de falta no se reenvían al guardar otra vez el mismo estado (#60).** Solo se notifica
+  en la transición real.
+- **El DTEND del feed iCal respeta la zona del sitio (#62).** `DateTimeImmutable` en `wp_timezone()`
+  en lugar de `strtotime()` + `wp_date()`.
+- **«Duplicar semana» copia la hora de fin tal cual (#63).** `13:00` ya no se convierte en 14:00.
+- **Los nombres de voluntarios no salen a visitantes anónimos (#64).** Sin `convoca_shifts_manage_turnos`
+  se muestra «Cubierto», como ya hacían la REST y el título del CPT.
+- **El tipo de contenido usa capacidades propias (#66).** Los roles nativos de WordPress ya no pueden
+  editar turnos sin `convoca_shifts_manage_turnos`.
+
 ## [2.5.54] — 2026-12-06
 
 ### Corregido

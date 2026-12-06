@@ -67,6 +67,20 @@ final class TurnoRegistroTest extends TestCase {
 	}
 
 	/**
+	 * Las capacidades del tipo son las del plugin, no `post` (shifts#66): con `post`, un editor del
+	 * sitio podía editar turnos sin tener `convoca_shifts_manage_turnos`.
+	 */
+	public function test_el_tipo_usa_capacidades_propias(): void {
+		$tipo = $GLOBALS['_wp_stores']['cpt']['centro_turno'];
+
+		$this->assertIsArray( $tipo['capability_type'] );
+		$this->assertTrue( $tipo['map_meta_cap'] );
+		$this->assertSame( 'convoca_shifts_manage_turnos', $tipo['capabilities']['edit_post'] ?? null );
+		$this->assertSame( 'convoca_shifts_manage_turnos', $tipo['capabilities']['edit_posts'] ?? null );
+		$this->assertSame( 'convoca_shifts_manage_turnos', $tipo['capabilities']['delete_post'] ?? null );
+	}
+
+	/**
 	 * La taxonomía de actividades cuelga del turno y se puede editar en la API.
 	 */
 	public function test_la_taxonomia_de_actividades(): void {

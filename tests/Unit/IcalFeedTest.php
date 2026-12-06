@@ -206,6 +206,22 @@ final class IcalFeedTest extends TestCase {
 	}
 
 	/**
+	 * Con zona horaria, el fin no se desplaza (shifts#62). En UTC el defecto no se veía.
+	 */
+	public function test_el_fin_respeta_la_zona_del_sitio(): void {
+		$GLOBALS['_test_tz'] = 'Europe/Madrid';
+		$fin                 = new \ReflectionMethod( \Convoca\Shifts\Ical::class, 'fin_de' );
+
+		try {
+			$this->assertSame( '2026-11-05 21:00:00', $fin->invoke( null, '2026-11-05 17:00:00', '21:00' ) );
+			$this->assertSame( '2026-11-06 02:00:00', $fin->invoke( null, '2026-11-05 22:00:00', '02:00' ) );
+			$this->assertSame( '2026-11-05 21:00:00', $fin->invoke( null, '2026-11-05 17:00:00', '' ) );
+		} finally {
+			unset( $GLOBALS['_test_tz'] );
+		}
+	}
+
+	/**
 	 * El evento lleva la actividad y su enlace en la descripción.
 	 */
 	public function test_la_descripcion_del_evento(): void {

@@ -215,6 +215,15 @@ namespace {
         }
     }
 
+    if (!\function_exists('wp_timezone')) {
+        /**
+         * Zona del sitio. Las pruebas la fijan con `_test_tz`.
+         *
+         * @return \DateTimeZone
+         */
+        function wp_timezone() { return new \DateTimeZone( $GLOBALS['_test_tz'] ?? 'UTC' ); }
+    }
+
     if (!\function_exists('wp_date')) {
         function wp_date($format, $ts = null) { return \date($format, $ts ?? \time()); }
     }

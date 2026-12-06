@@ -236,7 +236,27 @@ function convoca_shifts_register_cpt_centro_turno() {
 		'exclude_from_search' => true,
 		'publicly_queryable'  => false,
 		'show_in_rest'        => true,
-		'capability_type'     => 'post',
+		// Capacidades propias, mapeadas a la del plugin: con `post`, los roles nativos (editor,
+		// autor) podían editar turnos aunque no tuvieran `convoca_shifts_manage_turnos`
+		// (shifts#66).
+		'capability_type'     => array( 'centro_turno', 'centro_turnos' ),
+		'map_meta_cap'        => true,
+		'capabilities'        => array(
+			'edit_post'              => 'convoca_shifts_manage_turnos',
+			'read_post'              => 'convoca_shifts_manage_turnos',
+			'delete_post'            => 'convoca_shifts_manage_turnos',
+			'edit_posts'             => 'convoca_shifts_manage_turnos',
+			'edit_others_posts'      => 'convoca_shifts_manage_turnos',
+			'edit_published_posts'   => 'convoca_shifts_manage_turnos',
+			'edit_private_posts'     => 'convoca_shifts_manage_turnos',
+			'publish_posts'          => 'convoca_shifts_manage_turnos',
+			'read_private_posts'     => 'convoca_shifts_manage_turnos',
+			'delete_posts'           => 'convoca_shifts_manage_turnos',
+			'delete_others_posts'    => 'convoca_shifts_manage_turnos',
+			'delete_published_posts' => 'convoca_shifts_manage_turnos',
+			'delete_private_posts'   => 'convoca_shifts_manage_turnos',
+			'create_posts'           => 'convoca_shifts_manage_turnos',
+		),
 	);
 	register_post_type( 'centro_turno', $args );
 
@@ -1103,10 +1123,15 @@ function convoca_shifts_duplicar_semana() {
 			$old_date_ts = get_post_timestamp( $turno );
 			$new_date_ts = $old_date_ts + ( 7 * DAY_IN_SECONDS );
 
-			$old_hora_fin_val = get_post_meta( $turno->ID, '_hora_fin', true );
+			$old_hora_fin_val = (string) get_post_meta( $turno->ID, '_hora_fin', true );
 
+			// `_hora_fin` es «HH:MM»: pasarlo por `strtotime()` lo interpretaba como UTC y
+			// `wp_date()` lo pintaba en hora local, así que el fin se iba una o dos horas
+			// (shifts#63). Si ya viene en HH:MM, se usa tal cual.
 			$h_start = wp_date( 'H:i', (int) $old_date_ts );
-			$h_end   = wp_date( 'H:i', (int) strtotime( (string) $old_hora_fin_val ) );
+			$h_end   = preg_match( '/^\d{1,2}:\d{2}$/', $old_hora_fin_val )
+				? $old_hora_fin_val
+				: wp_date( 'H:i', (int) strtotime( $old_hora_fin_val ) );
 
 			// Business hours enforcement.
 			$limit_open  = Horario::apertura();

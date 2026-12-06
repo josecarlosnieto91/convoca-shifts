@@ -45,14 +45,14 @@ class HourSyncPuertaTest extends TestCase {
 	}
 
 	public function test_revocar_no_pasa_por_la_puerta(): void {
-		// Revocar es limpieza: si un turno pasa a «no asistió», las horas que hubiera hay que quitarlas
-		// aunque la puerta esté cerrada. Si algún día se pone detrás de la puerta, este test lo dice.
+		// Revocar es limpieza: cualquier estado distinto de «realizado» tiene que poder quitar las
+		// horas aunque la puerta esté cerrada (shifts#57). Antes solo se eximía «no asistió».
 		$fuente = $this->fuente();
 
-		$this->assertMatchesRegularExpression(
-			"/'no_asistio' !== \\\$status/",
+		$this->assertStringContainsString(
+			"'realizado' === \$status && ! \\Convoca\\Core\\Hour_Ledger::puede_acreditar_horas( \$user_id )",
 			$fuente,
-			'La condición de la puerta ya no distingue el caso de «no asistió»: revocar podría quedar bloqueado.'
+			'La puerta tiene que aplicarse SOLO al acreditar; si envuelve también la revocación, queda bloqueada.'
 		);
 	}
 

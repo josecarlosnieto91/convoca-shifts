@@ -211,14 +211,15 @@ final class HourSyncTest extends TestCase {
 	 * Aquí hay dos guardas para lo mismo —`$end > $start` y `$hours > 0`—, así que quitar una sola no cambia
 	 * el resultado: se dice, en vez de escribir una prueba que aparente cubrirlas por separado.
 	 */
-	public function test_un_turno_al_reves_no_acredita(): void {
+	public function test_un_turno_que_cruza_la_medianoche_acredita_lo_que_dura(): void {
 		$GLOBALS['__horas_puerta'] = true;
 		$this->persona( 7 );
 		$this->turno( 1, '2026-11-05 21:00:00', '09:00' );
 
 		\Convoca\Shifts\Hour_Sync::sync_hours_to_volunteer_global( 1, 7, 'realizado' );
 
-		$this->assertSame( array(), $GLOBALS['__horas_credit'] ?? array() );
+		// 21:00 → 09:00 del día siguiente: doce horas, no cero (shifts#59).
+		$this->assertSame( 12.0, (float) ( $GLOBALS['__horas_credit'][0]['hours'] ?? 0 ) );
 	}
 
 	/**
