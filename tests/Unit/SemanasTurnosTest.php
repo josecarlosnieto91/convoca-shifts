@@ -68,7 +68,11 @@ final class SemanasTurnosTest extends TestCase {
 	 * Con el cerrojo ocupado no se duplica nada.
 	 */
 	public function test_duplicar_sin_cerrojo(): void {
-		$this->turno( 1, gmdate( 'Y-m-d H:i:s', time() - 3600 ), '13:00' );
+		// Fecha fija a las 09:00, no «hace una hora»: con `time() - 3600` el turno empezaba a las
+		// 20:51 y acababa a las 13:00, así que el recorte al horario lo mandaba a la hora de cierre
+		// (22:00) y la prueba pasaba por la mañana y fallaba por la tarde. El turno tiene que ser
+		// plausible para medir lo que dice medir.
+		$this->turno( 1, gmdate( 'Y-m-d' ) . ' 09:00:00', '13:00' );
 		$this->cerrojo_ocupado();
 
 		$this->assertSame( 0, \Convoca\Shifts\convoca_shifts_duplicar_semana() );
@@ -79,7 +83,11 @@ final class SemanasTurnosTest extends TestCase {
 	 * El camino bueno: el turno se copia una semana después, con sus notas y su actividad.
 	 */
 	public function test_duplicar_la_semana(): void {
-		$this->turno( 1, gmdate( 'Y-m-d H:i:s', time() - 3600 ), '13:00' );
+		// Fecha fija a las 09:00, no «hace una hora»: con `time() - 3600` el turno empezaba a las
+		// 20:51 y acababa a las 13:00, así que el recorte al horario lo mandaba a la hora de cierre
+		// (22:00) y la prueba pasaba por la mañana y fallaba por la tarde. El turno tiene que ser
+		// plausible para medir lo que dice medir.
+		$this->turno( 1, gmdate( 'Y-m-d' ) . ' 09:00:00', '13:00' );
 		$GLOBALS['_wp_stores']['post_meta'][1]['_notas']       = 'Llevar las llaves';
 		$GLOBALS['_wp_stores']['post_meta'][1]['_necesita_apoyo'] = 1;
 		$GLOBALS['_wp_stores']['post_meta'][1]['_monitor']      = 9;
@@ -213,7 +221,11 @@ final class SemanasTurnosTest extends TestCase {
 	 * Si el turno no se puede crear, no se cuenta y se sigue con el resto.
 	 */
 	public function test_si_un_turno_no_se_crea(): void {
-		$this->turno( 1, gmdate( 'Y-m-d H:i:s', time() - 3600 ), '13:00' );
+		// Fecha fija a las 09:00, no «hace una hora»: con `time() - 3600` el turno empezaba a las
+		// 20:51 y acababa a las 13:00, así que el recorte al horario lo mandaba a la hora de cierre
+		// (22:00) y la prueba pasaba por la mañana y fallaba por la tarde. El turno tiene que ser
+		// plausible para medir lo que dice medir.
+		$this->turno( 1, gmdate( 'Y-m-d' ) . ' 09:00:00', '13:00' );
 		$this->cerrojo_libre();
 		$GLOBALS['_sh_insert_error'] = new \WP_Error( 'boom', 'no se pudo' );
 
@@ -225,7 +237,11 @@ final class SemanasTurnosTest extends TestCase {
 	 * Si algo revienta a medias, se deshace **y el cerrojo se suelta**.
 	 */
 	public function test_si_revienta_se_deshace_y_se_suelta_el_cerrojo(): void {
-		$this->turno( 1, gmdate( 'Y-m-d H:i:s', time() - 3600 ), '13:00' );
+		// Fecha fija a las 09:00, no «hace una hora»: con `time() - 3600` el turno empezaba a las
+		// 20:51 y acababa a las 13:00, así que el recorte al horario lo mandaba a la hora de cierre
+		// (22:00) y la prueba pasaba por la mañana y fallaba por la tarde. El turno tiene que ser
+		// plausible para medir lo que dice medir.
+		$this->turno( 1, gmdate( 'Y-m-d' ) . ' 09:00:00', '13:00' );
 		$this->cerrojo_libre();
 		$GLOBALS['_sh_db']['lanza_en'] = 'COMMIT';
 
