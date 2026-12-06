@@ -284,7 +284,9 @@ function convoca_shifts_rest_apuntarse_turno( WP_REST_Request $request ) {
 	$user_id = get_current_user_id();
 
 	$post = get_post( $post_id );
-	if ( ! $post || $post->post_type !== 'centro_turno' ) {
+	// Solo turnos publicados: un borrador, privado, pendiente o de la papelera no se reclama —y
+	// menos aún se publica por la cara desde la ruta— (auditoría 2026-12, shifts#53).
+	if ( ! $post || $post->post_type !== 'centro_turno' || 'publish' !== $post->post_status ) {
 		return new \WP_Error( 'not_found', 'Turno no encontrado', array( 'status' => 404 ) );
 	}
 
@@ -402,11 +404,9 @@ function convoca_shifts_rest_apuntarse_turno( WP_REST_Request $request ) {
 		array(
 			'ID'          => $post_id,
 			'post_title'  => '🟢 Cubierto - ' . $nombre,
-			'post_status' => 'publish',
 			'edit_date'   => true,
 		)
 	);
-	wp_publish_post( $post_id );
 
 	$message = 'Turno asignado con éxito.';
 
@@ -463,7 +463,9 @@ function convoca_shifts_rest_desapuntarse_turno( WP_REST_Request $request ) {
 	$user_id = get_current_user_id();
 
 	$post = get_post( $post_id );
-	if ( ! $post || $post->post_type !== 'centro_turno' ) {
+	// Solo turnos publicados: un borrador, privado, pendiente o de la papelera no se reclama —y
+	// menos aún se publica por la cara desde la ruta— (auditoría 2026-12, shifts#53).
+	if ( ! $post || $post->post_type !== 'centro_turno' || 'publish' !== $post->post_status ) {
 		return new \WP_Error( 'not_found', 'Turno no encontrado', array( 'status' => 404 ) );
 	}
 
@@ -498,11 +500,9 @@ function convoca_shifts_rest_desapuntarse_turno( WP_REST_Request $request ) {
 		array(
 			'ID'          => $post_id,
 			'post_title'  => '🟡 Pendiente',
-			'post_status' => 'publish',
 			'edit_date'   => true,
 		)
 	);
-	wp_publish_post( $post_id );
 
 	$wpdb->query( 'COMMIT' );
 
@@ -650,11 +650,9 @@ function convoca_shifts_rest_apuntarse_proximo( WP_REST_Request $request ) {
 		array(
 			'ID'          => $post_id,
 			'post_title'  => '🟢 Cubierto - ' . $nombre,
-			'post_status' => 'publish',
 			'edit_date'   => true,
 		)
 	);
-	wp_publish_post( $post_id );
 
 	// Log activity.
 	if ( function_exists( 'Convoca\Shifts\convoca_shifts_log_activity' ) ) {

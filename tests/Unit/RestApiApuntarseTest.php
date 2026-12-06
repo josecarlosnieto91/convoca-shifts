@@ -195,7 +195,9 @@ final class RestApiApuntarseTest extends TestCase {
 
 		$this->assertTrue( $r->get_data()['success'] );
 		$this->assertSame( 'turno_cubierto', $GLOBALS['_sh_registro'][0]['action'] );
-		$this->assertContains( 7, $GLOBALS['_sh_publicados'], 'el turno se republica con su título nuevo' );
+		// El turno ya estaba publicado: la ruta cambia el título, no lo publica (shifts#53).
+		$this->assertEmpty( $GLOBALS['_sh_publicados'] ?? array(), 'no se republica lo que ya estaba publicado' );
+		$this->assertSame( 'publish', $GLOBALS['_wp_stores']['posts'][7]->post_status );
 		$this->assertStringContainsString( 'success', (string) wp_json_encode( $r->get_data() ) );
 	}
 
@@ -304,11 +306,11 @@ final class RestApiApuntarseTest extends TestCase {
 	 * @param string $estado Estado.
 	 * @param string $fecha  Fecha de inicio.
 	 */
-	private function turno( int $id, string $estado, string $fecha = '' ): void {
+	private function turno( int $id, string $estado, string $fecha = '', string $post_status = 'publish' ): void {
 		$GLOBALS['_wp_stores']['posts'][ $id ] = (object) array(
 			'ID'          => $id,
 			'post_type'   => 'centro_turno',
-			'post_status' => 'publish',
+			'post_status' => $post_status,
 			'post_title'  => 'Turno ' . $id,
 			'post_date'   => '2026-10-26 10:00:00',
 		);
@@ -328,5 +330,45 @@ final class RestApiApuntarseTest extends TestCase {
 	 */
 	private function futuro(): string {
 		return gmdate( 'Y-m-d H:i:s', time() + ( 7 * 86400 ) );
+	}
+
+	/**
+	 * Un turno en borrador no se reclama ni se publica por la ruta.
+	 *
+	 * `_estado = abierto_disponible` y `post_status = draft` es lo que deja el editor cuando alguien
+	 * prepara un turno: la ruta no lo miraba, lo asignaba y encima lo publicaba (shifts#53).
+	 */
+	public function test_un_borrador_no_se_reclama(): void {
+		$this->turno( 91, 'abierto_disponible', $this->futuro(), 'draft' );
+
+		$r = $this->apuntarse( 91 );
+
+		$this->assertInstanceOf( \WP_Error::class, $r );
+		$this->assertSame( 'not_found', $r->get_error_code() );
+		$this->assertSame( 'draft', $GLOBALS['_wp_stores']['posts'][91]->post_status, 'sigue en borrador' );
+	}
+
+	/**
+	 * Uno en la papelera, tampoco.
+	 */
+	public function test_un_turno_en_la_papelera_no_se_reclama(): void {
+		$this->turno( 92, 'abierto_disponible', $this->futuro(), 'trash' );
+
+		$r = $this->apuntarse( 92 );
+
+		$this->assertInstanceOf( \WP_Error::class, $r );
+		$this->assertSame( 'not_found', $r->get_error_code() );
+	}
+
+	/**
+	 * Ni se puede abandonar un turno que no está publicado.
+	 */
+	public function test_un_borrador_no_se_abandona(): void {
+		$this->turno( 93, 'abierto_disponible', $this->futuro(), 'draft' );
+
+		$r = $this->desapuntarse( 93 );
+
+		$this->assertInstanceOf( \WP_Error::class, $r );
+		$this->assertSame( 'not_found', $r->get_error_code() );
 	}
 }

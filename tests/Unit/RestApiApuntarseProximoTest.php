@@ -125,7 +125,7 @@ final class RestApiApuntarseProximoTest extends TestCase {
 		$this->assertStringContainsString( '26/10/2026', $r->get_data()['message'], 'el mensaje dice el día' );
 		$this->assertStringContainsString( '10:00', $r->get_data()['message'] );
 		$this->assertSame( 'turno_cubierto', $GLOBALS['_sh_registro'][0]['action'] );
-		$this->assertContains( 7, $GLOBALS['_sh_publicados'] );
+		$this->assertEmpty( $GLOBALS['_sh_publicados'] ?? array(), 'ya estaba publicado: no se republica' );
 		$this->assertSame(
 			'🟢 Cubierto - Ada',
 			$GLOBALS['_wp_stores']['post_meta'][7]['_wp_update_data']['post_title'],
