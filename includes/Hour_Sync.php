@@ -167,6 +167,44 @@ class Hour_Sync {
 	}
 
 	/**
+	 * Cambia la asistencia de un turno pasando SIEMPRE por el libro de horas.
+	 *
+	 * Es la única puerta para las rutas que cambian quién hizo el turno (editor propio, edición rápida y
+	 * acciones en bloque). Si se reasigna o se desmarca sin revocar, el responsable anterior conserva las
+	 * horas y el marcador `_convoca_shifts_horas_contabilizadas` impide acreditar al nuevo (shifts#51 y
+	 * shifts#52).
+	 *
+	 * @param int    $post_id               Turno.
+	 * @param int    $nuevo_responsable     Persona que queda asignada.
+	 * @param string $nuevo_estado          Estado real nuevo ('realizado', 'pendiente', …).
+	 * @param int    $responsable_anterior  Persona que estaba asignada antes del cambio.
+	 * @param string $estado_anterior       Estado real anterior.
+	 */
+	public static function cambiar_asistencia( int $post_id, int $nuevo_responsable, string $nuevo_estado, int $responsable_anterior = 0, string $estado_anterior = '' ): void {
+		if ( $post_id <= 0 ) {
+			return;
+		}
+
+		$cambio_responsable = $nuevo_responsable !== $responsable_anterior;
+		$deja_de_realizado  = 'realizado' !== $nuevo_estado;
+
+		// Sin horas que quitar no se abre transacción: el guardado normal de un turno no debe pagar
+		// siete consultas por un cambio que no toca el libro.
+		$habia_horas = 'realizado' === $estado_anterior
+			|| (float) get_post_meta( $post_id, '_convoca_shifts_horas_contabilizadas', true ) > 0;
+
+		// Primero se le quitan las horas a quien ya no hizo el turno; si se acreditara al nuevo antes, el
+		// marcador seguiría puesto y no cobraría nada.
+		if ( $habia_horas && $responsable_anterior > 0 && ( $cambio_responsable || $deja_de_realizado ) ) {
+			self::sync_hours_to_volunteer_global( $post_id, $responsable_anterior, 'pendiente' );
+		}
+
+		if ( 'realizado' === $nuevo_estado && $nuevo_responsable > 0 ) {
+			self::sync_hours_to_volunteer_global( $post_id, $nuevo_responsable, 'realizado' );
+		}
+	}
+
+	/**
 	 * Adds or subtracts hours from the global pool (caller must handle transaction).
 	 *
 	 * `wp_usermeta` no tiene índice único en (user_id, meta_key), así que el `ON DUPLICATE KEY

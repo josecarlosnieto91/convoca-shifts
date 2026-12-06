@@ -799,49 +799,53 @@ function convoca_shifts_save_turno_quick_edit( mixed $post_id, mixed $post ): vo
 		return;
 	}
 
+	$old_id     = (int) get_post_meta( $post_id, '_id_responsable', true );
+	$old_status = (string) get_post_meta( $post_id, '_estado_real', true );
+	$new_id     = $old_id;
+	$new_status = $old_status;
+
 	if ( isset( $_POST['convoca_shifts_id_responsable'] ) ) {
-		$old_id = (int) get_post_meta( $post_id, '_id_responsable', true );
 		$new_id = Personas_Asignables::id_a_guardar( (int) $_POST['convoca_shifts_id_responsable'], 'voluntario', $old_id );
-
-		if ( $new_id !== $old_id ) {
-			update_post_meta( $post_id, '_id_responsable', $new_id );
-
-			// Sync internal state meta.
-			$current_state = get_post_meta( $post_id, '_estado', true );
-			if ( $current_state !== 'cerrado' && $current_state !== 'abierto_ocupado' ) {
-				update_post_meta( $post_id, '_estado', 'abierto_disponible' );
-			}
-
-			update_post_meta( $post_id, '_estado_real', 'pendiente' );
-
-			// Log activity.
-			if ( function_exists( 'Convoca\Shifts\convoca_shifts_log_activity' ) ) {
-				$action = ( $new_id > 0 ) ? 'turno_asignado' : 'turno_desasignado';
-				convoca_shifts_log_activity( get_current_user_id(), $post_id, $action, array( 'voluntario_id' => $new_id ) );
-			}
-		}
 	}
 
 	if ( isset( $_POST['convoca_shifts_estado_real'] ) ) {
 		$new_status = sanitize_text_field( wp_unslash( $_POST['convoca_shifts_estado_real'] ) );
-		$old_status = get_post_meta( $post_id, '_estado_real', true );
-		if ( $new_status !== $old_status ) {
-			update_post_meta( $post_id, '_estado_real', $new_status );
+	}
 
-			// Sync hours if applicable.
-			$id_responsable = (int) get_post_meta( $post_id, '_id_responsable', true );
-			if ( class_exists( '\Convoca\Shifts\Hour_Sync' ) ) {
-				\Convoca\Shifts\Hour_Sync::sync_hours_to_volunteer_global( $post_id, $id_responsable, $new_status );
-			}
+	$cambio_responsable = $new_id !== $old_id;
+	if ( $cambio_responsable ) {
+		update_post_meta( $post_id, '_id_responsable', $new_id );
 
-			// D11/D12: contabilizar la ausencia y enviar avisos si procede.
-			if ( class_exists( 'Convoca\Shifts\No_Show_Manager' ) ) {
-				\Convoca\Shifts\No_Show_Manager::handle_attendance_change( $post_id, $id_responsable, $new_status );
-			}
+		// Sync internal state meta.
+		$current_state = get_post_meta( $post_id, '_estado', true );
+		if ( $current_state !== 'cerrado' && $current_state !== 'abierto_ocupado' ) {
+			update_post_meta( $post_id, '_estado', 'abierto_disponible' );
+		}
 
-			// Log activity.
-			if ( function_exists( 'Convoca\Shifts\convoca_shifts_log_activity' ) ) {
-				$action = ( $new_status === 'realizado' ) ? 'asistencia_ok' : 'asistencia_no';
+		// Reasignar reinicia la asistencia: el turno lo hará otra persona.
+		$new_status = 'pendiente';
+	}
+
+	if ( $cambio_responsable || $new_status !== $old_status ) {
+		update_post_meta( $post_id, '_estado_real', $new_status );
+
+		// Una sola puerta al libro: revoca al anterior y acredita al nuevo si procede (shifts#51, #52).
+		if ( class_exists( '\Convoca\Shifts\Hour_Sync' ) ) {
+			\Convoca\Shifts\Hour_Sync::cambiar_asistencia( $post_id, $new_id, $new_status, $old_id, $old_status );
+		}
+
+		// D11/D12: contabilizar la ausencia y enviar avisos si procede.
+		if ( class_exists( 'Convoca\Shifts\No_Show_Manager' ) ) {
+			\Convoca\Shifts\No_Show_Manager::handle_attendance_change( $post_id, $new_id, $new_status );
+		}
+
+		// Log activity.
+		if ( function_exists( 'Convoca\Shifts\convoca_shifts_log_activity' ) ) {
+			if ( $cambio_responsable ) {
+				$action = ( $new_id > 0 ) ? 'turno_asignado' : 'turno_desasignado';
+				convoca_shifts_log_activity( get_current_user_id(), $post_id, $action, array( 'voluntario_id' => $new_id ) );
+			} else {
+				$action = ( 'realizado' === $new_status ) ? 'asistencia_ok' : 'asistencia_no';
 				convoca_shifts_log_activity( get_current_user_id(), $post_id, $action );
 			}
 		}
@@ -1433,6 +1437,9 @@ function convoca_shifts_insert_turno( mixed $args ) {
 		update_post_meta( $post_id, '_fecha_inicio', $post_date );
 		update_post_meta( $post_id, '_hora_fin', $a['h_end'] );
 		update_post_meta( $post_id, '_necesita_apoyo', $a['necesita_apoyo'] );
+		// Todos los turnos nacen sin asistencia marcada. Sin esta fila, la meta_query `NOT IN` del
+		// recordatorio los descartaba por el INNER JOIN (shifts#55).
+		update_post_meta( $post_id, '_estado_real', 'pendiente' );
 
 		if ( $a['actividad_id'] ) {
 			wp_set_object_terms( $post_id, (int) $a['actividad_id'], 'convoca_shifts_actividad' );

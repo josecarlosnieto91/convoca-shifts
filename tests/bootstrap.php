@@ -490,6 +490,12 @@ namespace {
         }
     }
 
+    if (!\function_exists('get_the_terms')) {
+        // `get_the_terms()` lee la caché de términos del objeto (la rellena `update_object_term_cache()`
+        // en la consulta de rango); en las pruebas delega en el mismo doble.
+        function get_the_terms($id, $tax) { return wp_get_post_terms($id, $tax); }
+    }
+
     if (!\function_exists('post_type_exists')) {
         function post_type_exists($t) {
             return \in_array($t, ['centro_turno', 'registro_hora', 'miembro', 'post', 'page'], true);
@@ -653,6 +659,10 @@ namespace {
             return $r;
         }
     }
+    // Precarga de cachés: en WordPress real llenan la caché de metas y términos; en las pruebas basta
+    // con que existan para que la ruta no reviente al optimizar una consulta de rango.
+    if (!\function_exists('update_postmeta_cache')) { function update_postmeta_cache($ids) { return true; } }
+    if (!\function_exists('update_object_term_cache')) { function update_object_term_cache($ids, $type) { return true; } }
 
     if (!\function_exists('is_wp_error')) {
         function is_wp_error($thing) { return $thing instanceof \WP_Error; }

@@ -127,4 +127,33 @@ class ReminderCronTest extends TestCase
 
         $this->assertEmpty($GLOBALS['_wp_stores']['emails'], 'Sin responsable asignado no hay a quien avisar.');
     }
+
+    /**
+     * Un turno creado por el generador, el importador o REST no tiene fila `_estado_real`: el
+     * recordatorio tiene que llegarle igual (shifts#55). El `NOT IN` de la consulta lo descartaba
+     * por el INNER JOIN.
+     */
+    public function test_reminder_llega_a_un_turno_sin_estado_real(): void
+    {
+        $in_one_hour = wp_date('Y-m-d H:i:s', time() + HOUR_IN_SECONDS);
+        $this->seedTurno(6789, $in_one_hour);
+        delete_post_meta(6789, '_estado_real');
+
+        \Convoca\Shifts\convoca_shifts_send_reminders();
+
+        $this->assertCount(1, $GLOBALS['_wp_stores']['emails'], 'Debe avisar aunque no exista la fila _estado_real.');
+    }
+
+    /**
+     * Un turno ya realizado no necesita recordatorio; ahora se descarta leyendo su valor, no por el JOIN.
+     */
+    public function test_reminder_ignores_a_completed_shift(): void
+    {
+        $in_one_hour = wp_date('Y-m-d H:i:s', time() + HOUR_IN_SECONDS);
+        $this->seedTurno(7890, $in_one_hour, ['_estado_real' => 'realizado']);
+
+        \Convoca\Shifts\convoca_shifts_send_reminders();
+
+        $this->assertEmpty($GLOBALS['_wp_stores']['emails'], 'Un turno ya realizado no genera recordatorio.');
+    }
 }

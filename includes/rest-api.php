@@ -116,43 +116,52 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 	$start = $request->get_param( 'start' ); // Format: YYYY-MM-DD...
 	$end   = $request->get_param( 'end' );
 
+	// El rango es obligatorio y acotado: sin él, un anónimo descargaba todo el histórico y cada turno
+	// pagaba sus consultas de términos (shifts#54). Cien días cubren de sobra una vista de calendario.
+	if ( ! is_string( $start ) || ! is_string( $end ) || '' === $start || '' === $end ) {
+		return new \WP_Error( 'rest_rango_obligatorio', 'Indica el rango de fechas con start y end.', array( 'status' => 400 ) );
+	}
+
+	try {
+		$tz       = new DateTimeZone( wp_timezone_string() );
+		$dt_start = new \DateTime( $start, $tz );
+		$dt_end   = new \DateTime( $end, $tz );
+	} catch ( \Exception $e ) {
+		return new \WP_Error( 'rest_fecha_invalida', 'Las fechas del rango no son válidas.', array( 'status' => 400 ) );
+	}
+
+	$dias = (int) $dt_start->diff( $dt_end )->format( '%r%a' );
+	if ( $dias < 0 ) {
+		return new \WP_Error( 'rest_rango_invertido', 'La fecha de fin no puede ser anterior a la de inicio.', array( 'status' => 400 ) );
+	}
+	if ( $dias > 100 ) {
+		return new \WP_Error( 'rest_rango_excesivo', 'El rango no puede superar los 100 días.', array( 'status' => 400 ) );
+	}
+
 	$args = array(
 		'post_type'      => 'centro_turno',
 		'posts_per_page' => -1, // Todos los del rango: el corte a 200 era silencioso (shifts#43).
 		'no_found_rows'  => true,
 		'post_status'    => 'publish',
+		'meta_query'     => array(
+			array(
+				'key'     => '_fecha_inicio',
+				'value'   => array( $dt_start->format( 'Y-m-d H:i:s' ), $dt_end->format( 'Y-m-d H:i:s' ) ),
+				'compare' => 'BETWEEN',
+				'type'    => 'DATETIME',
+			),
+		),
 	);
 
-	// If start and end are provided, filter by _fecha_inicio meta (fecha real del turno).
-	if ( $start && $end ) {
-		try {
-			$tz       = new DateTimeZone( wp_timezone_string() );
-			$dt_start = new \DateTime( $start );
-			$dt_start->setTimezone( $tz );
-			$dt_end = new \DateTime( $end );
-			$dt_end->setTimezone( $tz );
-
-			$args['meta_query'] = array(
-				array(
-					'key'     => '_fecha_inicio',
-					'value'   => array( $dt_start->format( 'Y-m-d H:i:s' ), $dt_end->format( 'Y-m-d H:i:s' ) ),
-					'compare' => 'BETWEEN',
-					'type'    => 'DATETIME',
-				),
-			);
-		} catch ( \Exception $e ) {
-			$args['meta_query'] = array(
-				array(
-					'key'     => '_fecha_inicio',
-					'value'   => array( $start, $end ),
-					'compare' => 'BETWEEN',
-					'type'    => 'DATETIME',
-				),
-			);
-		}
-	}
-
 	$turnos = new \WP_Query( $args );
+
+	// Una sola carga de metas y términos para todo el rango: sin esto cada evento lanzaba 2-3
+	// `wp_get_post_terms` y una consulta de meta por campo.
+	if ( ! empty( $turnos->posts ) ) {
+		$ids_rango = wp_list_pluck( $turnos->posts, 'ID' );
+		update_postmeta_cache( $ids_rango );
+		update_object_term_cache( $ids_rango, 'centro_turno' );
+	}
 	$events = array();
 
 	// Misma capacidad que usan las pantallas de gestión del plugin.
@@ -177,7 +186,7 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 				$text_color = '#ffffff';
 			} elseif ( $estado === 'abierto_ocupado' ) {
 				$color          = '#3498db'; // Blue.
-				$actividad_obj  = wp_get_post_terms( $post_id, 'convoca_shifts_actividad' );
+				$actividad_obj  = \get_the_terms( $post_id, 'convoca_shifts_actividad' );
 				$actividad_name = ( ! empty( $actividad_obj ) && ! is_wp_error( $actividad_obj ) ) ? $actividad_obj[0]->name : 'Ocupado';
 				$title          = '🔵 ' . $actividad_name;
 			} elseif ( $estado === 'abierto_disponible' ) {
@@ -228,11 +237,11 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 			$props = array(
 				'estado'        => $estado,
 				'actividad'     => ( function ( $pid ) {
-					$terms = wp_get_post_terms( $pid, 'convoca_shifts_actividad' );
+					$terms = \get_the_terms( $pid, 'convoca_shifts_actividad' );
 					return ( ! empty( $terms ) && ! is_wp_error( $terms ) ) ? $terms[0]->name : '';
 				} )( $post_id ),
 				'actividad_url' => ( function ( $pid ) {
-					$terms = wp_get_post_terms( $pid, 'convoca_shifts_actividad' );
+					$terms = \get_the_terms( $pid, 'convoca_shifts_actividad' );
 					if ( ! empty( $terms ) && ! is_wp_error( $terms ) ) {
 						return get_term_meta( $terms[0]->term_id, 'convoca_shifts_url_info', true );
 					}

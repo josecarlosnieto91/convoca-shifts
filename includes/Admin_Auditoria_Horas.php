@@ -115,10 +115,28 @@ class Admin_Auditoria_Horas {
 	}
 
 	/**
-	 * Recalculate hours for a single user from completed shifts.
+	 * Recalculate hours for a single user from the hour ledger.
+	 *
+	 * El meta `_convoca_horas_voluntariado_total` es la «bolsa global» del voluntario y lo alimentan
+	 * también las inscripciones y las horas manuales. Recalcularlo solo con los turnos borraba esas
+	 * horas (shifts#56): la fuente de verdad es el libro. El cálculo por turnos se conserva como
+	 * respaldo para sitios anteriores al libro, donde no habría registros que sumar.
 	 */
 	private static function recalcular_horas_usuario( int $user_id ): void {
 		global $wpdb;
+
+		$desde_libro = (float) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COALESCE(SUM(CAST(pm_h.meta_value AS DECIMAL(10,2))), 0)
+				FROM {$wpdb->postmeta} pm_h
+				INNER JOIN {$wpdb->posts} p ON p.ID = pm_h.post_id
+					AND p.post_type = 'registro_hora' AND p.post_status <> 'trash'
+				INNER JOIN {$wpdb->postmeta} pm_u ON pm_u.post_id = p.ID AND pm_u.meta_key = '_convoca_usuario_id'
+				INNER JOIN {$wpdb->postmeta} pm_e ON pm_e.post_id = p.ID AND pm_e.meta_key = '_convoca_estado' AND pm_e.meta_value = 'aprobada'
+				WHERE pm_h.meta_key = '_convoca_horas' AND pm_u.meta_value = %s",
+				(string) $user_id
+			)
+		);
 
 		$turnos = $wpdb->get_results(
 			$wpdb->prepare(
@@ -130,7 +148,7 @@ class Admin_Auditoria_Horas {
 			)
 		);
 
-		$total_horas = 0;
+		$total_turnos = 0;
 		foreach ( $turnos as $t ) {
 			$fecha_inicio = get_post_meta( $t->ID, '_fecha_inicio', true );
 			$hora_fin     = get_post_meta( $t->ID, '_hora_fin', true );
@@ -139,15 +157,19 @@ class Admin_Auditoria_Horas {
 				$fecha_date = wp_date( 'Y-m-d', $start_ts );
 				$end_ts     = strtotime( $fecha_date . ' ' . $hora_fin . ':00' );
 				if ( $end_ts > $start_ts ) {
-					$total_horas += round( ( $end_ts - $start_ts ) / 3600, 2 );
+					$total_turnos += round( ( $end_ts - $start_ts ) / 3600, 2 );
 				}
 			}
 		}
 
+		// Libro vacío + turnos realizados = sitio anterior al libro: se respeta el cálculo antiguo en
+		// vez de poner el saldo a cero.
+		$total_horas = ( $desde_libro > 0 || 0 === $total_turnos ) ? $desde_libro : $total_turnos;
+
 		update_user_meta( $user_id, '_convoca_horas_voluntariado_total', $total_horas );
 
 		\Convoca\Core\Logger::info(
-			"Horas recalculadas para usuario #$user_id: $total_horas horas en " . count( $turnos ) . ' turnos.',
+			"Horas recalculadas para usuario #$user_id: $total_horas horas desde el libro (" . count( $turnos ) . ' turnos realizados).',
 			'Turnos',
 			$user_id
 		);

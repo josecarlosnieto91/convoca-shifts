@@ -1,3 +1,20 @@
+## [2.5.54] — 2026-12-06
+
+### Corregido
+
+- **El editor propio de turnos ya no pierde ni duplica horas (#51, #52).** Marcar la asistencia desde el
+  editor llama al libro de horas, igual que la edición rápida y las acciones en bloque. Al reasignar un
+  turno realizado se revocan las horas del anterior y se acreditan al nuevo: antes el marcador
+  `_convoca_shifts_horas_contabilizadas` dejaba al primero cobrado y al segundo sin cobrar.
+- **`/turnos` exige rango y lo acota a 100 días (#54).** Sin rango, un anónimo descargaba todo el
+  histórico, con una consulta de términos por turno. Ahora las metas y los términos del rango se cargan
+  de una vez.
+- **El recordatorio llega a los turnos sin `_estado_real` (#55).** El `NOT IN` generaba INNER JOIN y
+  descartaba los turnos creados por el generador, el importador o REST. El filtro se hace leyendo el
+  valor del turno, y los turnos nuevos nacen con `pendiente`.
+- **«Recalcular» ya no borra las horas que no son de turnos (#56).** El total se toma del libro de
+  horas (inscripciones incluidas); el cálculo por turnos queda como respaldo para sitios anteriores al libro.
+
 ## [2.5.53] — 2026-11-27
 
 ### Corregido

@@ -224,11 +224,60 @@ final class RestApiTurnosTest extends TestCase {
 	/**
 	 * Llama a la ruta y devuelve sus eventos.
 	 *
-	 * @param array $params Parámetros.
+	 * El rango es obligatorio desde shifts#54: por defecto se pide uno que cubre los turnos de las
+	 * pruebas (octubre-diciembre de 2026).
+	 *
+	 * @param array|null $params Parámetros; null = rango por defecto.
 	 * @return array
 	 */
-	private function eventos( array $params = array() ): array {
+	private function eventos( ?array $params = null ): array {
+		$params = $params ?? array(
+			'start' => '2026-10-01T00:00:00',
+			'end'   => '2026-12-31T00:00:00',
+		);
+
 		return \Convoca\Shifts\convoca_shifts_rest_get_turnos( new \WP_REST_Request( $params ) )->get_data();
+	}
+
+	/**
+	 * Sin rango, la ruta no sirve el histórico entero (shifts#54).
+	 */
+	public function test_sin_rango_devuelve_error(): void {
+		$r = \Convoca\Shifts\convoca_shifts_rest_get_turnos( new \WP_REST_Request() );
+
+		$this->assertSame( 'rest_rango_obligatorio', $r->get_error_code() );
+	}
+
+	/**
+	 * Un rango de más de cien días se rechaza.
+	 */
+	public function test_rango_excesivo_devuelve_error(): void {
+		$r = \Convoca\Shifts\convoca_shifts_rest_get_turnos(
+			new \WP_REST_Request(
+				array(
+					'start' => '2026-01-01T00:00:00',
+					'end'   => '2026-12-31T00:00:00',
+				)
+			)
+		);
+
+		$this->assertSame( 'rest_rango_excesivo', $r->get_error_code() );
+	}
+
+	/**
+	 * Un rango invertido se rechaza en vez de devolver una lista vacía sin explicar por qué.
+	 */
+	public function test_rango_invertido_devuelve_error(): void {
+		$r = \Convoca\Shifts\convoca_shifts_rest_get_turnos(
+			new \WP_REST_Request(
+				array(
+					'start' => '2026-12-31T00:00:00',
+					'end'   => '2026-10-01T00:00:00',
+				)
+			)
+		);
+
+		$this->assertSame( 'rest_rango_invertido', $r->get_error_code() );
 	}
 
 	/**
@@ -240,7 +289,15 @@ final class RestApiTurnosTest extends TestCase {
 		}
 		$this->sin_permisos();
 
-		$this->assertCount( 250, $this->eventos() );
+		$this->assertCount(
+			250,
+			$this->eventos(
+				array(
+					'start' => '2027-01-01T00:00:00',
+					'end'   => '2027-01-02T00:00:00',
+				)
+			)
+		);
 	}
 
 	/**

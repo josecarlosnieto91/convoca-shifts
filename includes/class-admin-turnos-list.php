@@ -254,12 +254,13 @@ class Admin_Turnos_List extends \WP_List_Table {
 				continue;
 			}
 
+			$estado_anterior = (string) get_post_meta( $post_id, '_estado_real', true );
 			update_post_meta( $post_id, '_estado_real', $status );
 
 			$id_responsable = (int) get_post_meta( $post_id, '_id_responsable', true );
 
 			if ( class_exists( 'Convoca\Shifts\Hour_Sync' ) ) {
-				\Convoca\Shifts\Hour_Sync::sync_hours_to_volunteer_global( $post_id, $id_responsable, $status );
+				\Convoca\Shifts\Hour_Sync::cambiar_asistencia( $post_id, $id_responsable, $status, $id_responsable, $estado_anterior );
 			}
 
 			// D11/D12: contabilizar la ausencia y enviar avisos si procede.

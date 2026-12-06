@@ -336,6 +336,11 @@ class Convoca_Shifts_Admin_Turno_Editor {
 		$sin_hora     = ( '' === $hora_ini );
 		$datetime_str = $fecha . ' ' . ( $sin_hora ? '00:00:00' : $hora_ini . ':00' );
 
+		// Estado y persona ANTES de guardar: el libro de horas necesita saber a quién hay que revocarle
+		// las horas si el turno se reasigna o se desmarca (shifts#51 y #52).
+		$estado_real_anterior = $is_edit ? (string) get_post_meta( $post_id, '_estado_real', true ) : '';
+		$responsable_anterior = $is_edit ? (int) get_post_meta( $post_id, '_id_responsable', true ) : 0;
+
 		if ( $is_edit ) {
 			// Update existing post.
 			wp_update_post(
@@ -374,6 +379,12 @@ class Convoca_Shifts_Admin_Turno_Editor {
 		update_post_meta( $post_id, '_id_responsable', $id_responsable );
 		update_post_meta( $post_id, '_convoca_fecha_aviso', $fecha_aviso );
 		update_post_meta( $post_id, '_convoca_ausencia_motivo', $motivo );
+
+		// El editor propio es la ruta principal (la edición nativa redirige aquí): cambiar la asistencia
+		// tiene que pasar por el libro igual que la edición rápida y las acciones en bloque.
+		if ( $is_edit && ( $estado_real !== $estado_real_anterior || $id_responsable !== $responsable_anterior ) && class_exists( '\Convoca\Shifts\Hour_Sync' ) ) {
+			\Convoca\Shifts\Hour_Sync::cambiar_asistencia( $post_id, (int) $id_responsable, (string) $estado_real, $responsable_anterior, $estado_real_anterior );
+		}
 
 		// D11/D12: contabilizar la ausencia y enviar avisos si procede.
 		if ( class_exists( 'Convoca\Shifts\No_Show_Manager' ) ) {

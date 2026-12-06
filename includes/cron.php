@@ -120,11 +120,6 @@ function convoca_shifts_send_reminders(): void {
 						'compare' => '=',
 					),
 				),
-				array(
-					'key'     => '_estado_real',
-					'value'   => array( 'realizado', 'no_asistio' ),
-					'compare' => 'NOT IN',
-				),
 			),
 		);
 
@@ -147,6 +142,14 @@ function convoca_shifts_send_reminders(): void {
 				}
 				$current_responsable = (int) get_post_meta( $post_id, '_id_responsable', true );
 				if ( $current_responsable <= 0 ) {
+					continue;
+				}
+
+				// `NOT IN` sobre un meta que no existe genera INNER JOIN y dejaba fuera los turnos sin
+				// `_estado_real` (los crean el generador, el importador y REST): no recibían recordatorio
+				// nunca. Se filtra aquí, que además lee el valor real del turno (shifts#55).
+				$current_estado_real = (string) get_post_meta( $post_id, '_estado_real', true );
+				if ( in_array( $current_estado_real, array( 'realizado', 'no_asistio' ), true ) ) {
 					continue;
 				}
 

@@ -249,6 +249,61 @@ final class HourSyncTest extends TestCase {
 	}
 
 	/**
+	 * Reasignar un turno ya realizado quita las horas al anterior y las acredita al nuevo (shifts#52).
+	 *
+	 * Sin esto, A conservaba las horas y el marcador `_convoca_shifts_horas_contabilizadas` impedía que B
+	 * cobrara las suyas: el turno quedaba pagado dos veces o ninguna.
+	 */
+	public function test_reasignar_revoca_al_anterior_y_acredita_al_nuevo(): void {
+		$GLOBALS['__horas_puerta'] = true;
+		$this->persona( 7 );
+		$this->persona( 8 );
+		$this->turno( 1, '2026-11-05 17:00:00', '21:00' );
+		$GLOBALS['_wp_stores']['post_meta'][1]['_convoca_shifts_horas_contabilizadas'] = 4;
+		// horas del turno (4), fila del saldo del anterior (10), horas ya borradas (0), fila del saldo del nuevo (10).
+		$GLOBALS['_sh_db']['get_var_cola'] = array( '4', '10', '0', '10' );
+
+		\Convoca\Shifts\Hour_Sync::cambiar_asistencia( 1, 8, 'realizado', 7, 'realizado' );
+
+		$this->assertCount( 1, $GLOBALS['__horas_revoke'] ?? array(), 'se revoca al anterior' );
+		$this->assertSame( 1, $GLOBALS['__horas_revoke'][0]['origen_id'] );
+		$this->assertCount( 1, $GLOBALS['__horas_credit'] ?? array(), 'se acredita al nuevo' );
+		$this->assertSame( 8, $GLOBALS['__horas_credit'][0]['user_id'] );
+		$this->assertSame( 4.0, $GLOBALS['__horas_credit'][0]['hours'] );
+	}
+
+	/**
+	 * Desmarcar desde «realizado» revoca y no acredita a nadie.
+	 */
+	public function test_desmarcar_por_la_puerta_unica_revoca(): void {
+		$GLOBALS['__horas_puerta'] = true;
+		$this->persona( 7 );
+		$this->turno( 1, '2026-11-05 17:00:00', '21:00' );
+		$GLOBALS['_wp_stores']['post_meta'][1]['_convoca_shifts_horas_contabilizadas'] = 4;
+		$GLOBALS['_sh_db']['get_var_cola'] = array( '4', '10' );
+
+		\Convoca\Shifts\Hour_Sync::cambiar_asistencia( 1, 7, 'no_asistio', 7, 'realizado' );
+
+		$this->assertCount( 1, $GLOBALS['__horas_revoke'] ?? array() );
+		$this->assertSame( array(), $GLOBALS['__horas_credit'] ?? array() );
+	}
+
+	/**
+	 * Si nada cambió, no se abre transacción ni se toca el libro.
+	 */
+	public function test_sin_cambio_no_toca_el_libro(): void {
+		$GLOBALS['__horas_puerta'] = true;
+		$this->persona( 7 );
+		$this->turno( 1, '2026-11-05 17:00:00', '21:00' );
+
+		\Convoca\Shifts\Hour_Sync::cambiar_asistencia( 1, 7, 'pendiente', 7, 'pendiente' );
+
+		$this->assertSame( array(), $GLOBALS['_sh_db']['consultas'] ?? array() );
+		$this->assertSame( array(), $GLOBALS['__horas_credit'] ?? array() );
+		$this->assertSame( array(), $GLOBALS['__horas_revoke'] ?? array() );
+	}
+
+	/**
 	 * Deja una persona en el arnés.
 	 *
 	 * @param int $id Persona.

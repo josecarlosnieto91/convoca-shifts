@@ -140,7 +140,8 @@ final class AdminAuditoriaHorasTest extends TestCase {
 			'convoca_shifts_action' => 'recalcular',
 			'user_id'               => '7',
 		);
-		// Dos turnos realizados: 4 h y 2,5 h.
+		// Dos turnos realizados: 4 h y 2,5 h. El libro no tiene registros (0): se usa el respaldo por turnos.
+		$GLOBALS['_sh_db']['get_var']     = 0;
 		$GLOBALS['_sh_db']['get_results'] = array(
 			(object) array( 'ID' => 1 ),
 			(object) array( 'ID' => 2 ),
@@ -161,7 +162,7 @@ final class AdminAuditoriaHorasTest extends TestCase {
 		$this->assertSame( array( 'convoca_shifts_recalcular_7' ), $GLOBALS['_sh_admin_nonces_comprobados'] );
 		$this->assertSame( 'info', \Convoca\Core\Logger::get_logs()[0]['level'] ?? '', 'es un apunte informativo, no un aviso' );
 		$this->assertSame( 'Turnos', \Convoca\Core\Logger::get_logs()[0]['context'] ?? '' );
-		$this->assertStringContainsString( '6.5 horas en 2 turnos', \Convoca\Core\Logger::get_logs()[0]['msg'] ?? '' );
+		$this->assertStringContainsString( '6.5 horas desde el libro (2 turnos realizados)', \Convoca\Core\Logger::get_logs()[0]['msg'] ?? '' );
 	}
 
 	/**
@@ -219,6 +220,7 @@ final class AdminAuditoriaHorasTest extends TestCase {
 			'convoca_shifts_action' => 'recalcular',
 			'user_id'               => '7',
 		);
+		$GLOBALS['_sh_db']['get_var']     = 0;
 		$GLOBALS['_sh_db']['get_results'] = array( (object) array( 'ID' => 3 ) );
 		$GLOBALS['_wp_stores']['post_meta'][3] = array(
 			'_fecha_inicio' => '2026-11-05 17:00:00',
@@ -228,6 +230,42 @@ final class AdminAuditoriaHorasTest extends TestCase {
 		$this->pintar();
 
 		$this->assertSame( 0.0, (float) $GLOBALS['_wp_stores']['user_meta'][7]['_convoca_horas_voluntariado_total'] );
+	}
+
+	/**
+	 * Si el libro tiene horas de otra procedencia (inscripciones, horas manuales), el recálculo NO las
+	 * borra: la bolsa global sale del libro, no solo de los turnos (shifts#56).
+	 */
+	public function test_recalcular_respeta_las_horas_que_no_son_de_turnos(): void {
+		$this->voluntarios(
+			array(
+				7 => array(
+					'nombre' => 'Ada',
+					'email'  => 'ada@example.test',
+					'horas'  => 0,
+				),
+			)
+		);
+		$GLOBALS['_sh_admin_nonce_ok'] = true;
+		$_POST                         = array(
+			'convoca_shifts_action' => 'recalcular',
+			'user_id'               => '7',
+		);
+		// El libro tiene 12 h (8 de una inscripción + 4 de este turno); los turnos solos suman 4.
+		$GLOBALS['_sh_db']['get_var']     = 12;
+		$GLOBALS['_sh_db']['get_results'] = array( (object) array( 'ID' => 1 ) );
+		$GLOBALS['_wp_stores']['post_meta'][1] = array(
+			'_fecha_inicio' => '2026-11-05 17:00:00',
+			'_hora_fin'     => '21:00',
+		);
+
+		$this->pintar();
+
+		$this->assertSame(
+			12.0,
+			(float) $GLOBALS['_wp_stores']['user_meta'][7]['_convoca_horas_voluntariado_total'],
+			'las horas de inscripción no desaparecen al recalcular'
+		);
 	}
 
 	/**
