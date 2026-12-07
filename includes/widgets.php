@@ -58,7 +58,11 @@ class Convoca_Shifts_Calendario_Widget extends \WP_Widget {
 		if ( ! empty( $instance['title'] ) ) {
 			echo wp_kses_post( $args['before_title'] . apply_filters( 'widget_title', $instance['title'] ) . $args['after_title'] );
 		}
-		echo wp_kses_post( convoca_shifts_calendario_centro() );
+		// Salida propia, ya escapada dentro de su función. Pasarla por `wp_kses_post` era una trampa: el
+		// día que esa función devuelva un `<script>` —como hace el shortcode del botón— kses lo borra y
+		// el widget queda mudo (shifts#80).
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- la función escapa lo suyo.
+		echo convoca_shifts_calendario_centro();
 		echo wp_kses_post( $args['after_widget'] );
 	}
 
@@ -96,7 +100,8 @@ class Convoca_Shifts_Boton_Apuntarse_Widget extends \WP_Widget {
 		if ( ! empty( $instance['title'] ) ) {
 			echo wp_kses_post( $args['before_title'] . apply_filters( 'widget_title', $instance['title'] ) . $args['after_title'] );
 		}
-		echo wp_kses_post( convoca_shifts_boton_apuntarse() );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- la función escapa lo suyo.
+		echo convoca_shifts_boton_apuntarse();
 		echo wp_kses_post( $args['after_widget'] );
 	}
 

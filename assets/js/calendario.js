@@ -303,7 +303,10 @@ jQuery(document).ready(function ($) {
                 $.ajax({
                     url: convocaShiftsData.restUrl + '/proximo-libre',
                     type: 'GET',
-                    success: function (response) { $('.convoca-shifts-proximo-libre').html(response.texto); }
+                    // `.text()`, no `.html()` (shifts#87): el texto lo compone el servidor y lleva la fecha,
+                    // que sale de una meta escribible por REST. Con `.html()`, una fecha con marcado se
+                    // pintaba como marcado.
+                    success: function (response) { $('.convoca-shifts-proximo-libre').text(response.texto || ''); }
                 });
             }
         });

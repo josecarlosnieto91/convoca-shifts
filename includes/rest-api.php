@@ -736,7 +736,9 @@ function convoca_shifts_rest_get_proximo_libre( WP_REST_Request $request ) {
 				$dt    = new \DateTime( $fecha_inicio, $tz );
 				$fecha = $dt->format( 'd/m/Y H:i' );
 			} catch ( \Exception $e ) {
-				$fecha = $fecha_inicio;
+				// El meta crudo no: es un valor que puede venir de REST y acabar pintado. Si no se puede
+				// leer como fecha, no hay fecha que enseñar (shifts#87).
+				$fecha = '';
 			}
 		} else {
 			$fecha = convoca_shifts_fecha_legible( (int) get_post_timestamp() );

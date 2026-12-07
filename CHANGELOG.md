@@ -1,3 +1,22 @@
+## [2.5.60] — 2026-12-07
+
+### Lo que se pinta
+
+- **El «próximo libre» se pinta como texto, no como HTML (#87).** El JS hacía `.html(response.texto)` con un
+  texto que compone el servidor y que lleva la fecha del turno, sacada de una meta escribible por REST. Y
+  cuando la fecha no se podía leer, el servidor devolvía **el meta crudo**. Ahora el JS usa `.text()` y el
+  servidor devuelve cadena vacía si no hay fecha legible.
+- **El widget no pasa su propia salida por `wp_kses_post` (#80).** Es una trampa a futuro: el día que la
+  función devuelva un `<script>` —como ya hace el shortcode del botón— kses lo borra y el widget queda mudo,
+  con el JS visible como texto.
+  **Comprobado en la demo que hoy no estaba roto**: `convoca_shifts_boton_apuntarse()` devuelve 217
+  caracteres sin `<script>`, y el widget no está configurado en ningún sitio. Se arregla la trampa, no un
+  fallo que se esté viendo.
+
+### Pruebas
+
+523 pruebas, 1487 aserciones. Cuatro casos nuevos; tres fallan al reponer su defecto.
+
 ## [2.5.59] — 2026-12-07
 
 ### Permisos y validación
