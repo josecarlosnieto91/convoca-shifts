@@ -172,6 +172,10 @@ function convoca_shifts_filtrar_metas_privadas( \WP_REST_Response $response ): \
 		return $response;
 	}
 
+	// `author` tampoco sale: identificaba a quien creó el turno, y ese quien es el voluntario cuando el
+	// turno llega por la ruta pública (shifts#65).
+	unset( $datos['author'] );
+
 	$privadas = array(
 		'_id_responsable',
 		'_notas',
@@ -1441,12 +1445,16 @@ function convoca_shifts_insert_turno( mixed $args ) {
 		}
 	}
 
+	// Sin `post_author`, WordPress pone al usuario actual — el voluntario, cuando el turno llega por
+	// REST (shifts#65). Un turno no tiene autor humano: lo crea el sistema. Además de tener sentido,
+	// evita dejar rastro de quién entró y hace que `/wp/v2/users` tenga una razón menos para listarlo.
 	$post_id = wp_insert_post(
 		array(
 			'post_type'   => 'centro_turno',
 			'post_title'  => $title,
 			'post_status' => 'publish',
 			'post_date'   => $post_date,
+			'post_author' => 0,
 		)
 	);
 

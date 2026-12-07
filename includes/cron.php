@@ -40,11 +40,11 @@ function convoca_shifts_schedule_cron(): void {
 function convoca_shifts_clear_cron(): void {
 	$hourly_timestamp = wp_next_scheduled( 'convoca_shifts_hourly_event' );
 	if ( $hourly_timestamp ) {
-		wp_unschedule_event( $hourly_timestamp, 'convoca_shifts_hourly_event' );
+		\wp_unschedule_event( $hourly_timestamp, 'convoca_shifts_hourly_event' );
 	}
 	$daily_timestamp = wp_next_scheduled( 'convoca_shifts_daily_event' );
 	if ( $daily_timestamp ) {
-		wp_unschedule_event( $daily_timestamp, 'convoca_shifts_daily_event' );
+		\wp_unschedule_event( $daily_timestamp, 'convoca_shifts_daily_event' );
 	}
 }
 
@@ -53,6 +53,33 @@ add_action( 'init', 'Convoca\Shifts\convoca_shifts_schedule_cron' );
 
 add_action( 'convoca_shifts_hourly_event', 'Convoca\Shifts\convoca_shifts_send_reminders' );
 add_action( 'convoca_shifts_daily_event', 'Convoca\Shifts\convoca_shifts_cleanup_old_meta' );
+add_action( 'convoca_shifts_daily_event', 'Convoca\Shifts\convoca_shifts_purgar_registro' );
+
+/**
+ * Retención del registro de actividad (shifts#68).
+ *
+ * La tabla guardaba `user_id`, la acción y, en los conflictos, un volcado por cada solape, y **no se
+ * purgaba nunca**: crecía con el uso y con ella la lista de quién hizo qué y cuándo. 180 días es lo que
+ * hace falta para reconstruir un cambio de cuadrante de un trimestre; más allá es acumular datos
+ * personales sin motivo.
+ */
+function convoca_shifts_purgar_registro(): void {
+	global $wpdb;
+
+	$tabla = $wpdb->prefix . 'convoca_shifts_activity_log';
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabla propia y limpieza programada.
+	$existe = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $tabla ) );
+
+	if ( $existe !== $tabla ) {
+		return;
+	}
+
+	$limite = wp_date( 'Y-m-d H:i:s', time() - ( 180 * DAY_IN_SECONDS ) );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- idem, con la fecha parametrizada.
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$tabla} WHERE created_at < %s", $limite ) );
+}
 
 function convoca_shifts_cleanup_old_meta(): void {
 	global $wpdb;

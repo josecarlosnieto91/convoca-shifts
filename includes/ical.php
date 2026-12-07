@@ -33,6 +33,10 @@ class Ical {
 	 */
 	public static function init(): void {
 		add_action( 'init', array( self::class, 'quizas_servir_feed' ) );
+
+		// Revocar a un voluntario revoca su feed en el acto: el testigo que tuviera deja de valer sin tocar
+		// a nadie más (shifts#61). Antes el enlace seguía funcionando para siempre.
+		add_action( 'convoca_voluntario_revocado', array( self::class, 'revocar' ), 10, 1 );
 	}
 
 	/**
@@ -49,19 +53,49 @@ class Ical {
 		return add_query_arg( self::QUERY_VAR, self::token( $user_id ), home_url( '/' ) );
 	}
 
+	/** Nombre del secreto por usuario en `user_meta`. */
+	private const META_SECRETO = '_convoca_shifts_ics_secreto';
+
 	/**
-	 * Testigo del feed: usuario + HMAC del sitio.
+	 * Testigo del feed: secreto propio del usuario + su identificador.
 	 *
-	 * Va el identificador a la vista porque no aporta nada al que no tenga el HMAC (`hash_equals` compara el
-	 * HMAC completo), y lo simplifica mucho para poder decir de quién es el feed.
+	 * Antes era un HMAC de `user_id` y la sal del sitio (shifts#61). Eso tenía dos problemas, los dos
+	 * serios: el testigo **no se podía revocar** —rotarlo exigía cambiar las sales, que desloguea a todo el
+	 * mundo— y viajaba en una URL, así que acababa en los logs del proxy y en la caja de suscripción de
+	 * correo sin forma de retirarlo.
+	 *
+	 * Ahora cada usuario tiene un secreto aleatorio propio en `user_meta`, que se genera la primera vez. Para
+	 * revocar el feed basta con borrar esa meta (o llamar a `revocar()`): el siguiente testigo es otro y el
+	 * anterior deja de valer al instante, sin tocar a nadie más.
 	 *
 	 * @param int $user_id Usuario.
 	 * @return string
 	 */
 	public static function token( int $user_id ): string {
-		$hmac = hash_hmac( 'sha256', 'convoca_shifts_ics_' . $user_id, wp_salt( 'auth' ) );
+		if ( $user_id <= 0 ) {
+			return '';
+		}
 
-		return substr( $hmac, 0, 32 ) . '-' . $user_id;
+		$secreto = (string) get_user_meta( $user_id, self::META_SECRETO, true );
+
+		if ( '' === $secreto ) {
+			$secreto = bin2hex( random_bytes( 16 ) );
+			update_user_meta( $user_id, self::META_SECRETO, $secreto );
+		}
+
+		return substr( hash_hmac( 'sha256', 'convoca_shifts_ics_' . $user_id, $secreto ), 0, 32 ) . '-' . $user_id;
+	}
+
+	/**
+	 * Revoca el feed de un usuario: el testigo que tuviera deja de valer.
+	 *
+	 * @param int $user_id Usuario.
+	 * @return void
+	 */
+	public static function revocar( int $user_id ): void {
+		if ( $user_id > 0 ) {
+			delete_user_meta( $user_id, self::META_SECRETO );
+		}
 	}
 
 	/**
@@ -73,12 +107,32 @@ class Ical {
 	private static function usuario_del_token( string $token ): int {
 		$partes  = explode( '-', $token );
 		$user_id = (int) array_pop( $partes );
+
 		if ( $user_id <= 0 ) {
 			return 0;
 		}
 
+		// La cuenta tiene que existir y estar vigente: un voluntario revocado, dado de baja o borrado no
+		// sigue recibiendo el calendario porque alguien guardara su enlace (shifts#61).
+		// Basta con que la cuenta exista: `get_userdata()` devuelve `false` si la borraron. No se exige
+		// `instanceof WP_User` porque el arnés de pruebas devuelve un objeto plano, y la comprobación que
+		// importa —que quede alguien detrás del identificador— es la misma.
+		$usuario = get_userdata( $user_id );
+
+		if ( ! is_object( $usuario ) || empty( $usuario->ID ) ) {
+			return 0;
+		}
+
+		$secreto = (string) get_user_meta( $user_id, self::META_SECRETO, true );
+
+		if ( '' === $secreto ) {
+			return 0;
+		}
+
 		// Comparación en tiempo constante: el testigo es una credencial de lectura.
-		return hash_equals( self::token( $user_id ), $token ) ? $user_id : 0;
+		$esperado = substr( hash_hmac( 'sha256', 'convoca_shifts_ics_' . $user_id, $secreto ), 0, 32 ) . '-' . $user_id;
+
+		return hash_equals( $esperado, $token ) ? $user_id : 0;
 	}
 
 	/**

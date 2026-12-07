@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Shifts
  * Plugin URI:        https://getconvoca.app
  * Description:       Volunteer shift management for community centers.
- * Version: 2.5.55
+ * Version: 2.5.56
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -61,6 +61,7 @@ if ( file_exists( $composer_autoload ) ) {
 
 // Includes.
 require_once CONVOCA_SHIFTS_DIR . 'includes/ical.php';
+require_once CONVOCA_SHIFTS_DIR . 'includes/privacidad-registro.php';
 require_once CONVOCA_SHIFTS_DIR . 'includes/importador.php';
 require_once CONVOCA_SHIFTS_DIR . 'includes/horario.php';
 require_once CONVOCA_SHIFTS_DIR . 'includes/semana-tipo.php';
@@ -163,7 +164,8 @@ function convoca_shifts_create_log_table(): void {
         created_at datetime DEFAULT CURRENT_TIMESTAMP NOT NULL,
         PRIMARY KEY  (id),
         KEY user_id (user_id),
-        KEY action (action)
+        KEY action (action),
+        KEY created_at (created_at)
     ) $charset_collate;";
 
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';

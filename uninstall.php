@@ -90,9 +90,11 @@ delete_option( 'convoca_shifts_aviso_socio_en' );
 delete_option( 'convoca_shifts_aviso_admin_cada' );
 delete_option( 'convoca_shifts_ventana_dias' );
 
-// 4. Note: User meta with _convoca_shifts_ prefix (_convoca_shifts_aprobado, _convoca_shifts_telefono, _convoca_shifts_motivacion).
-// is created by Convoca Members plugin, NOT by Convoca Shifts.
-// Therefore, we do NOT delete it here to preserve Member functionality.
+// 4. Meta de usuario. Lo que crea este plugin sí se borra: `_convoca_no_shows` (No_Show_Manager) es
+// nuestra y no la toca nadie más (shifts#68). Las de `_convoca_shifts_` las escribe Convoca Members y se
+// quedan, como dice el comentario de siempre.
+\delete_metadata( 'user', 0, '_convoca_no_shows', '', true );
+\delete_metadata( 'user', 0, '_convoca_shifts_ics_secreto', '', true );
 
 // 5. Limpiar las tareas programadas.
 // Antes solo se quitaba la de cada hora, y una sola vez (wp_unschedule_event con la marca de

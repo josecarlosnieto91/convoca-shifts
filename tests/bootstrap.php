@@ -160,6 +160,20 @@ namespace {
     }
 
     if (!\function_exists('get_userdata')) {
+        /**
+         * Borra meta de usuario: con `$delete_all`, todas las filas de esa clave (como WordPress).
+         * Lo usa el desinstalador para limpiar `_convoca_no_shows`.
+         */
+        function delete_metadata($meta_type, $object_id, $meta_key, $meta_value = '', $delete_all = false) {
+            if ('user' !== $meta_type) { return 0; }
+            $borradas = 0;
+            foreach (($GLOBALS['_wp_stores']['user_meta'] ?? array()) as $uid => $metas) {
+                if (!$delete_all && (int) $uid !== (int) $object_id) { continue; }
+                if (isset($metas[$meta_key])) { unset($GLOBALS['_wp_stores']['user_meta'][$uid][$meta_key]); $borradas++; }
+            }
+            return $borradas;
+        }
+
         function get_userdata($id) {
             if ($id <= 0) return false;
             // Si la prueba ha puesto la persona en el almacén, manda el almacén: es la única forma de
@@ -888,8 +902,16 @@ namespace {
 
             public function prepare($q, ...$args) {
                 if (empty($args)) return $q;
-                $sql = $q;
+                // Un argumento puede ser una lista (el `IN ( %s, %s )` que se arma con `implode`): se
+                // aplana, como hace `$wpdb` de verdad. Casteado a string daba «Array» y la consulta salía
+                // con basura, además de un aviso de PHP.
+                $plano = array();
                 foreach ($args as $arg) {
+                    if (is_array($arg)) { foreach ($arg as $uno) { $plano[] = $uno; } }
+                    else { $plano[] = $arg; }
+                }
+                $sql = $q;
+                foreach ($plano as $arg) {
                     $p = \strpos($sql, '%');
                     if ($p !== false) $sql = \substr_replace($sql, (string)$arg, $p, 2);
                 }

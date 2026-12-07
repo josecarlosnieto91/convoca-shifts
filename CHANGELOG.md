@@ -1,3 +1,38 @@
+## [2.5.56] — 2026-12-07
+
+### Seguridad
+
+- **El feed iCal de cada voluntario se puede revocar y caduca con la cuenta (#61).** El testigo era un HMAC
+  de `user_id` y la sal del sitio: imposible de retirar sin cambiar las sales —lo que desloguea a todo el
+  mundo— y viajaba en una URL, así que acababa en los logs del proxy y en la caja de suscripción del correo.
+  Ahora cada persona tiene un secreto aleatorio propio en `user_meta`; revocar el feed es una llamada, y
+  revocar al voluntario (`convoca_voluntario_revocado`) lo revoca en el acto. Un testigo de una cuenta
+  borrada tampoco abre nada.
+
+### Privacidad
+
+- **El registro de actividad tiene retención, índice y respuesta a las solicitudes de privacidad (#68).** La
+  tabla guardaba `user_id`, la acción y, en los conflictos, un volcado por cada solape, y **no se purgaba
+  nunca**. Ahora: purga diaria a los 180 días en el cron que ya existía, índice en `created_at` (la consulta
+  de un rango hacía recorrido completo) y exportador y borrador en la herramienta de privacidad de
+  WordPress. La desinstalación borra además `_convoca_no_shows`, que se quedaba.
+
+### Correctitud
+
+- **Los turnos no llevan al voluntario como autor (#65).** `wp_insert_post` sin `post_author` ponía al
+  usuario actual, que en la ruta pública es el voluntario. Ahora el autor es el sistema (0) y el filtro REST
+  tampoco devuelve `author`.
+  Las dos comprobaciones que pedía el informe salieron **negativas** en la demo: `/wp/v2/users` responde 403
+  sin sesión y `/wp/v2/centro_turno` ya devolvía `author: null`. Se arregla igual porque el rastro no debía
+  estar ahí, no porque se pueda leer hoy.
+- **`convoca_shifts_clear_cron()` volvía a llamar a `wp_unschedule_event` sin `\`.** Dentro del namespace
+  eso busca `Convoca\Shifts\wp_unschedule_event`, que no existe: al desactivar el plugin, las tareas
+  programadas no se quitaban y el error se tragaba. Detectado por el analizador al tocar el fichero.
+
+### Pruebas
+
+498 pruebas, 1436 aserciones. Diez casos nuevos; siete fallan al reponer su defecto.
+
 ## [2.5.55] — 2026-12-06
 
 ### Corregido
