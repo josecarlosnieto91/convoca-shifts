@@ -1,10 +1,19 @@
 {
-  "repo": "convoca-shifts",
-  "fecha": "2026-10-26",
-  "phpstan_errors": 0,
-  "phpmd_total": 91,
-  "semgrep_errors": 0,
-  "composer_advisories": 0,
-  "secretos": 0,
-  "nota": "Ratchet: estos numeros solo pueden bajar. Subirlos exige justificarlo en el PR."
+ "repo": "convoca-shifts",
+ "fecha": "2026-10-26",
+ "phpstan_errors": 0,
+ "phpmd_total": 92,
+ "semgrep_errors": 0,
+ "composer_advisories": 0,
+ "secretos": 0,
+ "nota": "Ratchet: estos numeros solo pueden bajar. Subirlos exige justificarlo en el PR.",
+ "justificacion": {
+  "phpmd_total": {
+   "de": 91,
+   "a": 92,
+   "motivo": "Usuario vacio del payload de sincronizacion y resumen por grupo, mas una rama de filtro.",
+   "medido": "92 en el CI.",
+   "fecha": "2026-12-07"
+  }
+ }
 }
