@@ -1,3 +1,35 @@
+## [2.5.63] — 2026-12-07
+
+### Rendimiento
+
+- **La detección de bloques se cachea por ficha (#81).** Corre en `wp_enqueue_scripts`, en **cada** página
+  del front, y recorría todos los widgets leyendo la opción de cada uno para volver a decir que no. Ahora
+  el resultado va a la caché de objetos —no a un `static`, para que guardar la entrada lo invalide— y la
+  opción de cada base de widget se lee una vez, no una por widget.
+
+### Semana tipo
+
+- **La fecha se valida antes de abrir la transacción (#86).** Se abría la transacción y, si la fecha no
+  valía, un `return` se llevaba el `WP_Error` sin deshacerla: quedaba abierta en esa conexión hasta el
+  final de la petición.
+- **La zona es la del sitio (#86).** `strtotime()` en la zona de PHP y `wp_date()` en la del sitio no
+  hablan del mismo día cuando el offset es negativo: la semana salía corrida.
+- **Offsets de día validados (#86).** Un índice fuera de 0–6 generaba turnos a meses vista sin que nadie
+  lo hubiera pedido.
+
+### Volcado CSV
+
+- **Las fechas existentes se leen una vez (#88).** `ya_existe()` hacía un `get_posts` con `LIKE` **por
+  fila**: un CSV de 500 líneas lanzaba 500 consultas sobre `postmeta`, cada una con un LIKE que no usa
+  índice. Ahora se leen todas al empezar y se comparan en memoria.
+- **Sin la persona, la fila no se importa (#88).** Se avisaba del error y se creaba el turno igual, sin
+  responsable: el error convivía con un turno que parecía correcto y ya nadie volvía a mirarlo.
+
+### Pruebas
+
+546 pruebas, 1553 aserciones. Siete casos nuevos; tres fallan al reponer su defecto. El arnés devuelve ids
+con `fields => 'ids'`, como WordPress.
+
 ## [2.5.62] — 2026-12-07
 
 ### Concurrencia

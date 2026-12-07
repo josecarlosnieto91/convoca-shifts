@@ -52,6 +52,32 @@ function convoca_shifts_should_load_assets() {
 		return true;
 	}
 
+	// El resultado se calcula una vez por ficha (shifts#81): esto corre en `wp_enqueue_scripts`, en
+	// **cada** página del front, y el barrido de widgets leía la opción de cada widget para volver a decir
+	// que no. Se guarda en la caché de objetos, no en un `static`, para que se pueda invalidar al guardar.
+	$actual = is_singular() ? get_post() : null;
+	$clave  = 'convoca_shifts_assets_' . ( $actual ? (int) $actual->ID : 0 );
+
+	$guardado = wp_cache_get( $clave, 'convoca_shifts' );
+
+	if ( false !== $guardado ) {
+		return (bool) $guardado;
+	}
+
+	$resultado = convoca_shifts_detectar_assets();
+
+	wp_cache_set( $clave, $resultado ? 1 : 0, 'convoca_shifts' );
+
+	return $resultado;
+}
+
+/**
+ * La detección, separada para poder cachearla.
+ *
+ * @return bool
+ */
+function convoca_shifts_detectar_assets(): bool {
+
 	$convoca_shifts_blocks = array(
 		'centro-social/calendario',
 		'centro-social/boton-apuntarse',
@@ -98,10 +124,18 @@ function convoca_shifts_should_load_assets() {
 			}
 
 			foreach ( $widgets as $widget_id ) {
-				$base             = preg_replace( '/-\d+$/', '', $widget_id );
-				$num_m            = array();
-				$number           = preg_match( '/-(\d+)$/', $widget_id, $num_m ) ? (int) $num_m[1] : 0;
-				$widget_instances = get_option( 'widget_' . $base );
+				$base   = preg_replace( '/-\d+$/', '', $widget_id );
+				$num_m  = array();
+				$number = preg_match( '/-(\d+)$/', $widget_id, $num_m ) ? (int) $num_m[1] : 0;
+				// Una lectura por base, no una por widget (shifts#81). En la caché de objetos y no en un
+				// `static`, para que guardar un widget la invalide.
+				$clave_opcion     = 'convoca_shifts_widget_' . $base;
+				$widget_instances = wp_cache_get( $clave_opcion, 'convoca_shifts' );
+
+				if ( false === $widget_instances ) {
+					$widget_instances = get_option( 'widget_' . $base );
+					wp_cache_set( $clave_opcion, $widget_instances, 'convoca_shifts' );
+				}
 
 				if ( isset( $widget_instances[ $number ] ) ) {
 					$instance = $widget_instances[ $number ];

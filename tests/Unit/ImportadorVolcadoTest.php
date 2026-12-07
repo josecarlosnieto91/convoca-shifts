@@ -250,9 +250,10 @@ final class ImportadorVolcadoTest extends TestCase {
 			)
 		);
 
-		$this->assertSame( 1, $r['creados'], 'el turno se crea igual' );
+		// No se crea (shifts#88): antes se avisaba y se creaba el turno sin responsable, así que el error
+		// convivía con un turno que parecía correcto y ya nadie volvía a mirarlo.
+		$this->assertSame( 0, $r['creados'], 'sin la persona no se crea el turno' );
 		$this->assertStringContainsString( 'nadie@example.test', $r['errores'][0] );
-		$this->assertSame( 0, (int) $GLOBALS['_wp_stores']['post_meta'][ $this->ultimo_id() ]['_id_responsable'] );
 	}
 
 	/**

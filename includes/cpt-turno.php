@@ -1288,6 +1288,25 @@ function convoca_shifts_crear_semana_tipo( mixed $fecha_inicio, mixed $dias ) {
 		return new \WP_Error( 'no_date', 'Fecha de inicio requerida.' );
 	}
 
+	// La fecha se valida **antes** de abrir la transacción (shifts#86): aquí se abría una y, si la fecha no
+	// valía, un `return` se llevaba el `WP_Error` sin deshacerla, dejándola abierta en esa conexión hasta el
+	// final de la petición.
+	//
+	// Y con `DateTimeImmutable` en la zona del sitio, no con `strtotime()` en la de PHP: con un offset
+	// negativo (América), `strtotime()` y `wp_date()` no hablan del mismo día y la semana salía corrida.
+	$zona = wp_timezone();
+
+	$inicio  = \DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $fecha_inicio, $zona );
+	$errores = \DateTimeImmutable::getLastErrors();
+
+	if ( false === $inicio || ( is_array( $errores ) && ( $errores['warning_count'] > 0 || $errores['error_count'] > 0 ) ) ) {
+		return new \WP_Error( 'invalid_date', 'Fecha de inicio inválida.' );
+	}
+
+	if ( ! is_array( $dias ) ) {
+		return new \WP_Error( 'invalid_days', 'No hay días que crear.' );
+	}
+
 	// Lock to prevent concurrent week generation.
 	if ( ! \Convoca\Core\Utils::acquire_lock( 'convoca_shifts_creating_week', 120 ) ) {
 		return 0;
@@ -1296,14 +1315,17 @@ function convoca_shifts_crear_semana_tipo( mixed $fecha_inicio, mixed $dias ) {
 	try {
 		global $wpdb;
 		$wpdb->query( 'START TRANSACTION' );
-		$start_timestamp = strtotime( $fecha_inicio );
-		if ( ! $start_timestamp ) {
-			return new \WP_Error( 'invalid_date', 'Fecha de inicio inválida.' );
-		}
 
 		$count = 0;
 
 		foreach ( $dias as $offset => $conf ) {
+			// Solo de domingo a sábado (shifts#86): un índice fuera de rango generaba turnos a meses vista
+			// sin que nadie lo hubiera pedido.
+			$offset = (int) $offset;
+			if ( $offset < 0 || $offset > 6 ) {
+				continue;
+			}
+
 			if ( ! isset( $conf['activo'] ) || $conf['activo'] !== '1' ) {
 				continue;
 			}
@@ -1321,8 +1343,8 @@ function convoca_shifts_crear_semana_tipo( mixed $fecha_inicio, mixed $dias ) {
 				$hora_fin = '21:00';
 			}
 
-			$dia_timestamp = $start_timestamp + ( $offset * DAY_IN_SECONDS );
-			$date_day      = wp_date( 'Y-m-d', $dia_timestamp );
+			$dia_timestamp = $inicio->modify( '+' . $offset . ' days' );
+			$date_day      = $dia_timestamp->format( 'Y-m-d' );
 			$post_date     = $date_day . ' ' . $hora_inicio . ':00';
 			$meta_hora_fin = $date_day . ' ' . $hora_fin . ':00';
 

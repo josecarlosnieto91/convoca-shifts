@@ -292,6 +292,9 @@ class Importador {
 		$repetidos = 0;
 		$errores   = array();
 
+		// Cada importación lee el estado actual: el listado se rellena al primer `ya_existe()`.
+		self::$fechas_existentes = null;
+
 		foreach ( $filas as $fila ) {
 			$actividad = self::resolver_actividad( (string) ( $fila['actividad'] ?? '' ) );
 			if ( '' !== ( $fila['actividad'] ?? '' ) && ! $actividad ) {
@@ -303,22 +306,32 @@ class Importador {
 				continue;
 			}
 
-			$responsable = self::resolver_usuario( (string) ( $fila['responsable'] ?? '' ) );
-			$monitor     = self::resolver_usuario( (string) ( $fila['monitor'] ?? '' ) );
-			$personas    = array(
+			$responsable           = self::resolver_usuario( (string) ( $fila['responsable'] ?? '' ) );
+			$monitor               = self::resolver_usuario( (string) ( $fila['monitor'] ?? '' ) );
+			$personas              = array(
 				'responsable' => $responsable,
 				'monitor'     => $monitor,
 			);
+			$persona_sin_encontrar = false;
+
 			foreach ( $personas as $papel => $encontrado ) {
 				$leido = (string) ( $fila[ $papel ] ?? '' );
 				if ( '' !== $leido && ! $encontrado ) {
-					$errores[] = sprintf(
+					$persona_sin_encontrar = true;
+					$errores[]             = sprintf(
 						/* translators: 1: papel (responsable o monitor), 2: valor leído. */
 						__( 'No encuentro a la persona «%2$s» para el %1$s: usa el usuario, el correo o el número.', 'convoca-shifts' ),
 						$papel,
 						$leido
 					);
 				}
+			}
+
+			// Si no se encuentra a alguien, la fila **no** se importa (shifts#88): se avisaba del problema y
+			// se creaba el turno igual, sin responsable, con lo que el error convivía con un turno que
+			// parecía correcto y ya nadie volvía a mirarlo.
+			if ( $persona_sin_encontrar ) {
+				continue;
 			}
 
 			if ( self::ya_existe( (string) $fila['fecha'], (string) $fila['hora_inicio'] ) ) {
@@ -349,6 +362,12 @@ class Importador {
 			}
 
 			++$creados;
+
+			// El turno recién creado entra en el listado: si el mismo fichero trae la fila dos veces, la
+			// segunda es un repetido y no un duplicado (shifts#88).
+			self::$fechas_existentes ??= array();
+			self::$fechas_existentes[ substr( (string) $fila['fecha'] . ' ' . (string) $fila['hora_inicio'], 0, 16 ) ] = true;
+
 			if ( function_exists( __NAMESPACE__ . '\\convoca_shifts_log_activity' ) ) {
 				convoca_shifts_log_activity( get_current_user_id(), (int) $nuevo, 'turno_creado', array( 'origen' => 'importacion' ) );
 			}
@@ -369,24 +388,53 @@ class Importador {
 	 * @return bool
 	 */
 	private static function ya_existe( string $fecha, string $inicio ): bool {
-		$existentes = get_posts(
-			array(
-				'post_type'      => 'centro_turno',
-				'post_status'    => 'any',
-				'posts_per_page' => 1,
-				'fields'         => 'ids',
-				'meta_query'     => array(
-					array(
-						'key'     => '_fecha_inicio',
-						'value'   => $fecha . ' ' . $inicio,
-						'compare' => 'LIKE',
+		// Antes era un `get_posts` con `LIKE` **por fila** (shifts#88): un CSV de 500 líneas lanzaba 500
+		// consultas sobre `postmeta`, cada una con un LIKE que no usa índice. Ahora se leen todas las
+		// fechas de inicio **una vez** y se comparan en memoria.
+		if ( null === self::$fechas_existentes ) {
+			$ids = get_posts(
+				array(
+					'post_type'              => 'centro_turno',
+					'post_status'            => 'any',
+					'posts_per_page'         => -1,
+					'fields'                 => 'ids',
+					'no_found_rows'          => true,
+					'update_post_term_cache' => false,
+					'update_post_meta_cache' => true,
+					'meta_query'             => array(
+						array(
+							'key'     => '_fecha_inicio',
+							'compare' => 'EXISTS',
+						),
 					),
-				),
-			)
-		);
+				)
+			);
 
-		return ! empty( $existentes );
+			// La clave son los primeros 16 caracteres (`Y-m-d H:i`): el LIKE antiguo casaba igual, con o
+			// sin segundos.
+			self::$fechas_existentes = array();
+
+			foreach ( (array) $ids as $id ) {
+				$valor = (string) get_post_meta( (int) $id, '_fecha_inicio', true );
+				if ( '' !== $valor ) {
+					self::$fechas_existentes[ substr( $valor, 0, 16 ) ] = true;
+				}
+			}
+		}
+
+		$buscada = $fecha . ' ' . $inicio;
+
+		return isset( self::$fechas_existentes[ substr( $buscada, 0, 16 ) ] );
 	}
+
+	/**
+	 * Fechas de inicio ya presentes, leídas una sola vez por importación.
+	 *
+	 * `null` = todavía no se han leído.
+	 *
+	 * @var array<string,bool>|null
+	 */
+	private static ?array $fechas_existentes = null;
 
 	/**
 	 * Interpreta el «sí» de una hoja de cálculo.

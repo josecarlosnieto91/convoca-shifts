@@ -49,6 +49,10 @@ final class BlocksTest extends TestCase {
 		$GLOBALS['_wp_stores']['post_meta'] = array();
 		$GLOBALS['_wp_stores']['options']   = array();
 		$GLOBALS['_sh_encolados'] = array();
+
+		// La detección se cachea por ficha (shifts#81): sin vaciar la caché, el primer caso decide por
+		// todos los demás.
+		$GLOBALS['_wp_cache'] = array();
 		$GLOBALS['__shifts_filtros'] = array();
 	}
 

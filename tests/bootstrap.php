@@ -168,6 +168,29 @@ namespace {
         }
 
         /**
+         * Caché de objetos: almacén simple por grupo y clave, como el de WordPress no persistente.
+         */
+        if (!\function_exists('wp_cache_get')) {
+            function wp_cache_get($key, $group = '', $force = false) {
+                unset($force);
+                $k = $group . '|' . $key;
+                return \array_key_exists($k, $GLOBALS['_wp_cache'] ?? array()) ? $GLOBALS['_wp_cache'][$k] : false;
+            }
+            function wp_cache_set($key, $data, $group = '', $expire = 0) {
+                unset($expire);
+                $GLOBALS['_wp_cache'][$group . '|' . $key] = $data;
+                return true;
+            }
+            function wp_cache_delete($key, $group = '') {
+                $k = $group . '|' . $key;
+                $habia = \array_key_exists($k, $GLOBALS['_wp_cache'] ?? array());
+                unset($GLOBALS['_wp_cache'][$k]);
+                return $habia;
+            }
+            function wp_cache_flush() { $GLOBALS['_wp_cache'] = array(); return true; }
+        }
+
+        /**
          * Primado de caché de metas: en el arnés los metas ya están en el almacén, así que no hay nada
          * que primar. Existe para que el código real, que lo llama para ahorrarse consultas, se pueda
          * ejecutar tal cual.
@@ -584,6 +607,12 @@ namespace {
             }
 
             if ('DESC' === \strtoupper((string) ($args['order'] ?? ''))) { $salida = \array_reverse($salida); }
+
+            // `fields => 'ids'` devuelve enteros, como WordPress: el código castea a int y con objetos
+            // avisa («Object of class stdClass could not be converted to int») y guarda un 0.
+            if ('ids' === ( $args['fields'] ?? '' )) {
+                return \array_map( static fn( $p ) => (int) $p->ID, $salida );
+            }
 
             return $salida;
         }
