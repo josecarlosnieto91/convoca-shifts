@@ -114,7 +114,7 @@ function convoca_shifts_settings_page(): void {
 				<div class="convoca-field">
 					<label for="convoca_shifts_calendar_page_url"><?php esc_html_e( 'URL de la página del Calendario', 'convoca-shifts' ); ?></label>
 					<input type="url" id="convoca_shifts_calendar_page_url" name="convoca_shifts_calendar_page_url" value="<?php echo esc_attr( get_option( 'convoca_shifts_calendar_page_url' ) ); ?>" placeholder="https://tuweb.com/calendario">.
-					<small class="convoca-small"><?php esc_html_e( 'URL donde has pegado el shortcode [calendario_centro].', 'convoca-shifts' ); ?></small>
+					<small class="convoca-small"><?php esc_html_e( 'URL donde has pegado el shortcode [convoca_calendario].', 'convoca-shifts' ); ?></small>
 				</div>
 
 				<div class="convoca-field">
@@ -187,23 +187,28 @@ function convoca_shifts_settings_page(): void {
 				<tbody>
 					<tr>
 						<td><strong><?php esc_html_e( 'CST: Calendario', 'convoca-shifts' ); ?></strong><br><small><code>centro-social/calendario</code></small></td>
-						<td><code>[calendario_centro]</code></td>
+						<td><code>[convoca_calendario]</code></td>
 						<td><?php esc_html_e( 'Muestra el calendario interactivo (FullCalendar).', 'convoca-shifts' ); ?></td>
 					</tr>
 					<tr>
 						<td><strong><?php esc_html_e( 'CST: Próximos Turnos', 'convoca-shifts' ); ?></strong><br><small><code>centro-social/proximos-turnos</code></small></td>
-						<td><code>[proximos_turnos cantidad="5"]</code></td>
+						<td><code>[convoca_proximos_turnos cantidad="5"]</code></td>
 						<td><?php esc_html_e( 'Lista simple de los próximos turnos programados.', 'convoca-shifts' ); ?></td>
 					</tr>
 					<tr>
 						<td><strong><?php esc_html_e( 'CST: Resumen Semanal', 'convoca-shifts' ); ?></strong><br><small><code>centro-social/resumen</code></small></td>
-						<td><code>[resumen_turnos]</code></td>
+						<td><code>[convoca_resumen_turnos]</code></td>
 						<td><?php esc_html_e( 'Resumen semanal con contador de huecos libres y botón de acción rápida.', 'convoca-shifts' ); ?></td>
 					</tr>
 					<tr>
 						<td><strong><?php esc_html_e( 'CST: Botón Apuntarse', 'convoca-shifts' ); ?></strong><br><small><code>centro-social/boton-apuntarse</code></small></td>
-						<td><code>[boton_apuntarse]</code></td>
+						<td><code>[convoca_boton_apuntarse]</code></td>
 						<td><?php esc_html_e( 'Botón directo "Me apunto al siguiente turno libre".', 'convoca-shifts' ); ?></td>
+					</tr>
+					<tr>
+						<td><strong><?php esc_html_e( 'CST: Suscripción', 'convoca-shifts' ); ?></strong><br><small><code>centro-social/suscripcion</code></small></td>
+						<td><code>[convoca_suscripcion_turnos]</code></td>
+						<td><?php esc_html_e( 'Enlace para suscribirse al calendario de turnos desde el móvil (iCal).', 'convoca-shifts' ); ?></td>
 					</tr>
 				</tbody>
 			</table>

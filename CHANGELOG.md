@@ -1,3 +1,29 @@
+## [2.5.61] — 2026-12-07
+
+### Lo que el plugin dice de sí mismo
+
+- **La guía de Ajustes documenta shortcodes que existen (#79).** Decía `[calendario_centro]`,
+  `[proximos_turnos]` y `[boton_apuntarse]`: **ninguno** está registrado. Los reales llevan prefijo
+  `convoca_`. Quien copiaba el código publicaba texto literal.
+  Y había dos que sí existen y no aparecían: `[convoca_proximos_turnos]` y `[convoca_suscripcion_turnos]`.
+- **El diagnóstico de páginas buscaba el shortcode inventado (#79).** `check_pages` comprobaba
+  `has_shortcode( …, 'calendario_centro' )`, así que **avisaba siempre** de «existe pero sin el shortcode»,
+  aunque estuviera bien puesto. El aviso se volvía ruido y se ignoraba.
+- **Retirado el banner de «Analytics Avanzados» (#84).** Prometía gráficos de evolución, tendencias y
+  exportación avanzada. Nada de este plugin depende de la licencia: las estadísticas y la exportación están
+  abiertas. Un claim sin función detrás no se sostiene ni con licencia ni sin ella.
+- **El aviso del rol se puede cerrar (#85).** El enlace no llevaba nonce y el manejador lo exige, así que
+  cerraba con «el enlace ha caducado» y el aviso no se quitaba nunca. Y el `<strong>` iba dentro de
+  `esc_html_e`, que lo pintaba como texto literal en pantalla.
+
+### Traducciones
+
+Catálogo al día.
+
+### Pruebas
+
+528 pruebas, 1511 aserciones. Cinco casos nuevos; tres fallan al reponer su defecto.
+
 ## [2.5.60] — 2026-12-07
 
 ### Lo que se pinta

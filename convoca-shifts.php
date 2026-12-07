@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Shifts
  * Plugin URI:        https://getconvoca.app
  * Description:       Volunteer shift management for community centers.
- * Version: 2.5.60
+ * Version: 2.5.61
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -278,8 +278,17 @@ function convoca_shifts_check_required_role(): void {
 	if ( ! get_role( 'voluntario_aprobado' ) ) {
 		?>
 		<div class="convoca-alert convoca-alert--warning" style="display:block;margin-bottom:20px;">
-			<p><?php esc_html_e( '<strong>Atención:</strong> El rol "Voluntario Aprobado" no existe. Lo crea Convoca Core al cargar: comprueba que esté activo y actualizado.', 'convoca-shifts' ); ?>
-			<a href="?convoca_shifts_dismiss_role_notice=1" style="float:right;text-decoration:none;color:#646970;">✕</a></p>
+			<p><strong><?php esc_html_e( 'Atención:', 'convoca-shifts' ); ?></strong> <?php esc_html_e( 'El rol "Voluntario Aprobado" no existe. Lo crea Convoca Core al cargar: comprueba que esté activo y actualizado.', 'convoca-shifts' ); ?>
+			<?php
+			// El enlace lleva nonce (shifts#85): el manejador hace `check_admin_referer`, así que sin él
+			// el botón de cerrar respondía «el enlace ha caducado» y el aviso no se podía quitar nunca.
+			// Y el `<strong>` va fuera del `esc_html_e`, que lo pintaba como texto literal.
+			$convoca_dismiss = wp_nonce_url(
+				add_query_arg( 'convoca_shifts_dismiss_role_notice', '1' ),
+				'convoca_shifts_dismiss_role_notice'
+			);
+			?>
+			<a href="<?php echo esc_url( $convoca_dismiss ); ?>" style="float:right;text-decoration:none;color:#646970;">✕</a></p>
 		</div>
 		<?php
 	}

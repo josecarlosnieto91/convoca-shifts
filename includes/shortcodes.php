@@ -92,7 +92,7 @@ function convoca_shifts_aviso_cuenta(): string {
 	return '';
 }
 
-// Shortcode: [calendario_centro].
+// Shortcode: [convoca_calendario].
 add_shortcode( 'convoca_calendario', 'Convoca\Shifts\convoca_shifts_calendario_centro' );
 /**
  * Documentación del método.

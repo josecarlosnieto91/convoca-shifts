@@ -69,14 +69,14 @@ final class AdminStatusTest extends TestCase {
 		$this->assertSame( 'page_calendario', $r['id'] );
 		$this->assertSame( \Convoca\Shifts\Convoca_Shifts_Admin_Status::SEVERITY_ERROR, $r['severity'] );
 		$this->assertSame( 'No encontrada', $r['message'] );
-		$this->assertStringContainsString( 'calendario_centro', $r['fix'], 'y cómo arreglarlo' );
+		$this->assertStringContainsString( 'convoca_calendario', $r['fix'], 'y cómo arreglarlo' );
 	}
 
 	/**
 	 * Con la página publicada y su shortcode, en verde.
 	 */
 	public function test_pagina_con_shortcode(): void {
-		$this->pagina( 'calendario', 'publish', '[calendario_centro]' );
+		$this->pagina( 'calendario', 'publish', '[convoca_calendario]' );
 
 		$r = \Convoca\Shifts\Convoca_Shifts_Admin_Status::check_pages();
 
@@ -94,14 +94,14 @@ final class AdminStatusTest extends TestCase {
 
 		$this->assertSame( \Convoca\Shifts\Convoca_Shifts_Admin_Status::SEVERITY_WARNING, $r['severity'] );
 		$this->assertStringContainsString( 'sin el shortcode', $r['message'] );
-		$this->assertStringContainsString( 'calendario_centro', $r['fix'] );
+		$this->assertStringContainsString( 'convoca_calendario', $r['fix'] );
 	}
 
 	/**
 	 * Una página en borrador no cuenta: el calendario público no la sirve.
 	 */
 	public function test_pagina_en_borrador(): void {
-		$this->pagina( 'calendario', 'draft', '[calendario_centro]' );
+		$this->pagina( 'calendario', 'draft', '[convoca_calendario]' );
 
 		$r = \Convoca\Shifts\Convoca_Shifts_Admin_Status::check_pages();
 
@@ -229,7 +229,7 @@ final class AdminStatusTest extends TestCase {
 	 * Deja todo en orden.
 	 */
 	private function todo_en_orden(): void {
-		$this->pagina( 'calendario', 'publish', '[calendario_centro]' );
+		$this->pagina( 'calendario', 'publish', '[convoca_calendario]' );
 		$GLOBALS['_sh_db']['tablas_existentes'] = array( 'wp_convoca_logs', 'wp_convoca_locks' );
 		$GLOBALS['_sh_cron']                    = array(
 			'convoca_shifts_hourly_event' => 1234,

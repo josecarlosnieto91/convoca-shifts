@@ -67,15 +67,15 @@ class Convoca_Shifts_Admin_Status {
 		$slug = 'calendario';
 		$page = get_page_by_path( $slug );
 		if ( $page && $page->post_status === 'publish' ) {
-			$has = has_shortcode( $page->post_content, 'calendario_centro' );
+			$has = has_shortcode( $page->post_content, 'convoca_calendario' );
 			return Diagnostico::con_arreglo(
 				Diagnostico::resultado(
 					'page_calendario',
 					'Página Calendario',
-					$has ? 'Existe con shortcode [calendario_centro]' : 'Existe pero sin el shortcode',
+					$has ? 'Existe con shortcode [convoca_calendario]' : 'Existe pero sin el shortcode',
 					$has ? self::SEVERITY_OK : self::SEVERITY_WARNING
 				),
-				'Añade el shortcode [calendario_centro] a la página.'
+				'Añade el shortcode [convoca_calendario] a la página.'
 			);
 		}
 		return Diagnostico::con_arreglo(
@@ -85,7 +85,7 @@ class Convoca_Shifts_Admin_Status {
 				'No encontrada',
 				self::SEVERITY_ERROR
 			),
-			'Crea una página con el shortcode [calendario_centro]'
+			'Crea una página con el shortcode [convoca_calendario]'
 		);
 	}
 

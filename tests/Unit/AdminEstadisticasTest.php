@@ -273,17 +273,18 @@ final class AdminEstadisticasTest extends TestCase {
 	/**
 	 * Sin PRO se ofrece activar la licencia; con PRO, el aviso desaparece.
 	 */
-	public function test_el_aviso_de_analitica_pro(): void {
+	public function test_no_se_anuncia_una_funcion_que_no_existe(): void {
 		$this->sin_personas();
 		$GLOBALS['_sh_db']['get_var'] = 0;
 
-		$sin = $this->pagina();
-		$this->assertStringContainsString( 'convoca-license', $sin, 'se ofrece activar la licencia' );
+		// El banner ofrecía «Analytics Avanzados» —gráficos de evolución, tendencias— que este plugin no
+		// tiene: las estadísticas y la exportación están abiertas a todo el mundo. Un claim sin función
+		// detrás no se sostiene ni con licencia ni sin ella (shifts#84).
+		$this->assertStringNotContainsString( 'Analytics Avanzados', $this->pagina() );
 
 		$GLOBALS['_sh_pro']['analytics'] = true;
 
-		$con = $this->pagina();
-		$this->assertStringNotContainsString( 'Analytics Avanzados', $con );
+		$this->assertStringNotContainsString( 'Analytics Avanzados', $this->pagina() );
 	}
 
 	/**
