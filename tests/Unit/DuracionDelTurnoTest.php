@@ -75,6 +75,26 @@ final class DuracionDelTurnoTest extends TestCase {
 	}
 
 	/**
+	 * Una fecha de inicio ilegible no se convierte en una duración inventada.
+	 */
+	public function test_una_fecha_de_inicio_ilegible_no_mide(): void {
+		$this->turno( 6, '2026-11-05 17:00:00', '21:00' );
+		$GLOBALS['_wp_stores']['post_meta'][6]['_fecha_inicio'] = 'no-es-una-fecha';
+
+		$this->assertSame( 0.0, \Convoca\Shifts\convoca_shifts_duracion_horas( 6 ) );
+	}
+
+	/**
+	 * Un fin en formato libre (no `HH:MM`) se interpreta tal cual, y si no da una hora posterior, cero.
+	 */
+	public function test_un_fin_que_no_es_una_hora_no_mide(): void {
+		$this->turno( 7, '2026-11-05 17:00:00', '21:00' );
+		$GLOBALS['_wp_stores']['post_meta'][7]['_hora_fin'] = 'no-es-una-hora';
+
+		$this->assertSame( 0.0, \Convoca\Shifts\convoca_shifts_duracion_horas( 7 ) );
+	}
+
+	/**
 	 * Sin turno, cero y sin avisos.
 	 */
 	public function test_sin_turno_cero(): void {

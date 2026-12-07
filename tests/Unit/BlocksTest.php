@@ -222,6 +222,30 @@ final class BlocksTest extends TestCase {
 			\Convoca\Shifts\convoca_shifts_boton_apuntarse(),
 			\Convoca\Shifts\convoca_shifts_render_block_boton_apuntarse()
 		);
+
+		$this->assertSame(
+			\Convoca\Shifts\convoca_shifts_resumen_turnos(),
+			\Convoca\Shifts\convoca_shifts_render_block_resumen()
+		);
+
+		$this->assertSame(
+			\Convoca\Shifts\convoca_shifts_proximos_turnos( array() ),
+			\Convoca\Shifts\convoca_shifts_render_block_proximos_turnos( array() )
+		);
+	}
+
+	/**
+	 * El resultado de la detección se guarda por ficha y se reutiliza (shifts#81).
+	 */
+	public function test_el_resultado_se_reutiliza_desde_la_cache(): void {
+		$GLOBALS['_sh_singular'] = false;
+		$GLOBALS['_wp_cache']['convoca_shifts|convoca_shifts_assets_0'] = 1;
+
+		$this->assertTrue( \Convoca\Shifts\convoca_shifts_should_load_assets(), 'la caché dice que sí' );
+
+		$GLOBALS['_wp_cache']['convoca_shifts|convoca_shifts_assets_0'] = 0;
+
+		$this->assertFalse( \Convoca\Shifts\convoca_shifts_should_load_assets(), 'la caché dice que no' );
 	}
 
 	/**

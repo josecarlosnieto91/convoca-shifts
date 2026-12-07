@@ -305,6 +305,54 @@ final class HourSyncTest extends TestCase {
 	}
 
 	/**
+	 * Si no había fila de saldo, se inserta; y si una carrera dejó dos, se suman en una.
+	 *
+	 * `wp_usermeta` no tiene índice único en (user_id, meta_key): el `FOR UPDATE` de un `SELECT` que no
+	 * encuentra nada toma cerrojo de hueco y no impide el `INSERT` del otro (shifts#36). La prueba deja el
+	 * caso «sin fila» y el caso «dos filas» en la misma pasada: sin esto, el saldo se quedaba congelado o
+	 * se perdía una suma.
+	 */
+	public function test_el_saldo_se_crea_si_no_habia_fila_y_se_deduplica(): void {
+		$GLOBALS['__horas_puerta'] = true;
+		$this->persona( 7 );
+		$this->turno( 1, '2026-11-05 17:00:00', '21:00' );
+		// Horas ya contadas (0) y fila del saldo inexistente ('') → inserta. Luego la consulta de filas
+		// devuelve dos, como si dos transacciones hubieran insertado a la vez.
+		$GLOBALS['_sh_db']['get_var_cola'] = array( '0', '' );
+		$GLOBALS['_sh_db']['get_col']      = array( '11', '12' );
+
+		\Convoca\Shifts\Hour_Sync::sync_hours_to_volunteer_global( 1, 7, 'realizado' );
+
+		$inserts = array_column( (array) ( $GLOBALS['db_inserts'] ?? array() ), 'tabla' );
+		$this->assertContains( 'wp_usermeta', $inserts, 'sin fila previa se crea el saldo' );
+
+		$sql = implode( ' ', (array) $GLOBALS['_sh_db']['consultas'] );
+		$this->assertStringContainsString( 'SET meta_value =', $sql, 'las dos filas se funden en una' );
+		$this->assertStringContainsString( 'DELETE FROM wp_usermeta', $sql, 'la que sobra se retira' );
+	}
+
+	/**
+	 * Un fallo al confirmar el cambio de asistencia deshace la transacción y queda en el registro.
+	 *
+	 * Quitar las horas al anterior y acreditar al nuevo van juntas o no van (shifts#58): si el COMMIT
+	 * revienta, la persona anterior no puede quedarse sin sus horas.
+	 */
+	public function test_si_revienta_el_cambio_de_asistencia_se_deshace(): void {
+		$GLOBALS['__horas_puerta'] = true;
+		$this->persona( 7 );
+		$this->persona( 8 );
+		$this->turno( 1, '2026-11-05 17:00:00', '21:00' );
+		$GLOBALS['_wp_stores']['post_meta'][1]['_convoca_shifts_horas_contabilizadas'] = 4;
+		$GLOBALS['_sh_db']['get_var_cola'] = array( '4', '10', '0', '10' );
+		$GLOBALS['_sh_db']['lanza_en']     = 'COMMIT';
+
+		\Convoca\Shifts\Hour_Sync::cambiar_asistencia( 1, 8, 'realizado', 7, 'realizado' );
+
+		$this->assertContains( 'ROLLBACK', $GLOBALS['_sh_db']['consultas'], 'se deshace el cambio' );
+		$this->assertSame( 'Turnos/Sync', \Convoca\Core\Logger::get_logs()[0]['context'] ?? '', 'y queda apuntado' );
+	}
+
+	/**
 	 * Deja una persona en el arnés.
 	 *
 	 * @param int $id Persona.

@@ -118,6 +118,19 @@ final class WidgetsTest extends TestCase {
 	}
 
 	/**
+	 * Los cuatro widgets pintan su título cuando lo llevan.
+	 *
+	 * El resumen ya lo cubría; los otros tres comparten el mismo contrato con el tema y no se ejercitaban.
+	 */
+	public function test_los_otros_tres_pintan_el_titulo(): void {
+		foreach ( array( 'Convoca_Shifts_Calendario_Widget', 'Convoca_Shifts_Proximos_Turnos_Widget', 'Convoca_Shifts_Boton_Apuntarse_Widget' ) as $clase ) {
+			$html = $this->pintar( $clase, array( 'title' => 'Turnos' ) );
+
+			$this->assertStringContainsString( '<h2>Turnos</h2>', $html, $clase . ': pinta la cabecera dentro del envoltorio' );
+		}
+	}
+
+	/**
 	 * Los cuatro pintan algo de verdad (no un hueco en blanco).
 	 */
 	public function test_los_cuatro_pintan_contenido(): void {
