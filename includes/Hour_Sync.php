@@ -228,6 +228,12 @@ class Hour_Sync {
 					(int) $umeta_id
 				)
 			);
+
+			// Se escribe por SQL para no salir de la transacción, pero la caché no se entera: con caché de
+			// objetos persistente, `get_user_meta` devolvía el total viejo hasta que caducara
+			// (shifts#71). Se invalida explícitamente.
+			wp_cache_delete( $user_id, 'user_meta' );
+
 			return;
 		}
 
@@ -239,5 +245,42 @@ class Hour_Sync {
 				'meta_value' => $hours,
 			)
 		);
+
+		// Y la segunda mitad del mismo problema: sin fila previa, dos transacciones concurrentes insertaban
+		// dos y una suma se perdía — `FOR UPDATE` sobre un `SELECT` que no encuentra nada toma un cerrojo de
+		// hueco, no impide el `INSERT` del otro. Se deja una sola fila y se suma en la que sobreviva.
+		$filas = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT umeta_id FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s ORDER BY umeta_id ASC",
+				$user_id,
+				$meta_key
+			)
+		);
+
+		if ( count( $filas ) > 1 ) {
+			$total = 0.0;
+
+			foreach ( $filas as $fila ) {
+				$total += (float) $wpdb->get_var(
+					$wpdb->prepare( "SELECT meta_value FROM {$wpdb->usermeta} WHERE umeta_id = %d", (int) $fila )
+				);
+			}
+
+			$conservar = (int) array_shift( $filas );
+
+			$wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$wpdb->usermeta} SET meta_value = %f WHERE umeta_id = %d",
+					$total,
+					$conservar
+				)
+			);
+
+			foreach ( $filas as $sobra ) {
+				$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE umeta_id = %d", (int) $sobra ) );
+			}
+		}
+
+		wp_cache_delete( $user_id, 'user_meta' );
 	}
 }

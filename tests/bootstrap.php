@@ -161,6 +161,13 @@ namespace {
 
     if (!\function_exists('get_userdata')) {
         /**
+         * Primado de caché de metas: en el arnés los metas ya están en el almacén, así que no hay nada
+         * que primar. Existe para que el código real, que lo llama para ahorrarse consultas, se pueda
+         * ejecutar tal cual.
+         */
+        function update_meta_cache($meta_type = 'post', $object_ids = null) { return true; }
+
+        /**
          * Borra meta de usuario: con `$delete_all`, todas las filas de esa clave (como WordPress).
          * Lo usa el desinstalador para limpiar `_convoca_no_shows`.
          */

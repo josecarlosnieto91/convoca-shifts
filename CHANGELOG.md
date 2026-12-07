@@ -1,3 +1,31 @@
+## [2.5.57] — 2026-12-07
+
+### Una sola cifra para las horas
+
+- **Acreditar, auditar y pintar usan la misma regla (#69).** Había **tres** cálculos y discrepaban:
+  `Hour_Sync` acreditaba con regla de medianoche, la auditoría calculaba por su cuenta sin ella, y las
+  estadísticas sumaban `INTERVAL 2 HOUR` de reserva cuando faltaba la hora de fin. Resultado: la columna
+  «Horas (Aprobadas)» no salía del libro y el mismo turno valía una cosa u otra según la pantalla.
+  Ahora hay una función, `convoca_shifts_duracion_horas()`, y las tres la llaman. Las estadísticas suman
+  además la meta `_convoca_shifts_horas_contabilizadas`, que es lo que de verdad consta.
+  Un turno sin hora de fin da **0**, no 2 horas: un dato inventado nadie lo revisa.
+  Y un turno de más de 16 horas se descarta — con hora de fin igual a la de inicio, la regla de medianoche
+  daba 24, y 24 horas acreditadas por un dedazo es peor que 0.
+
+### Rendimiento y datos
+
+- **El total de horas invalida la caché (#71).** Se escribía por SQL para no salir de la transacción, y con
+  caché de objetos persistente `get_user_meta` devolvía el total viejo. Ahora se borra la entrada. Y si una
+  carrera dejó dos filas del contador, se suman en una y se borra la otra.
+- **La auditoría hace una consulta, no una por voluntario (#70).** Era un `COUNT` con subselect sobre
+  `postmeta` —que no tiene índice por valor— por cada persona de la tabla. Ahora un `GROUP BY` y las metas
+  primadas de una vez.
+
+### Pruebas
+
+504 pruebas, 1445 aserciones. Seis casos nuevos sobre la duración: normal, medios, medianoche, sin hora de
+fin, sin turno y fin igual al inicio.
+
 ## [2.5.56] — 2026-12-07
 
 ### Seguridad

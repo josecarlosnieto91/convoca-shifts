@@ -93,7 +93,11 @@ final class AdminAuditoriaHorasTest extends TestCase {
 				),
 			)
 		);
-		$GLOBALS['_sh_db']['get_var'] = 3;
+		// El recuento de turnos es una sola consulta agrupada por responsable (shifts#70): una fila por
+		// persona con su total, no una consulta por voluntario.
+		$GLOBALS['_sh_db']['por_sql']['GROUP BY pm_resp.meta_value'] = array(
+			(object) array( 'user_id' => '7', 'total' => '3' ),
+		);
 
 		$html = $this->pintar();
 

@@ -79,19 +79,35 @@ class Admin_Auditoria_Horas {
 				</thead>
 				<tbody>
 					<?php
+					// Un solo recuento para toda la tabla, agrupado por responsable (shifts#70). Antes era
+					// una consulta por voluntario, con un subselect sobre `postmeta` —que no tiene índice
+					// por valor—, así que la página crecía con la plantilla.
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabla propia, sin datos.
+					$realizados_por_persona = $wpdb->get_results(
+						"SELECT pm_resp.meta_value AS user_id, COUNT(*) AS total
+						 FROM {$wpdb->postmeta} pm_resp
+						 INNER JOIN {$wpdb->posts} p ON p.ID = pm_resp.post_id AND p.post_type = 'centro_turno'
+						 INNER JOIN {$wpdb->postmeta} pm_real ON pm_real.post_id = p.ID
+							AND pm_real.meta_key = '_estado_real' AND pm_real.meta_value = 'realizado'
+						 WHERE pm_resp.meta_key = '_id_responsable'
+						 GROUP BY pm_resp.meta_value",
+					);
+
+					$turnos_por_id = array();
+					foreach ( (array) $realizados_por_persona as $fila ) {
+						if ( ! isset( $fila->user_id, $fila->total ) ) {
+							continue;
+						}
+
+						$turnos_por_id[ (int) $fila->user_id ] = (int) $fila->total;
+					}
+
+					// Las metas, de una vez: `update_meta_cache` las trae todas en una consulta.
+					\update_meta_cache( 'user', array_map( static fn( $u ) => (int) $u->ID, $users ) );
+
 					foreach ( $users as $u ) :
 						$horas_meta        = (float) get_user_meta( $u->ID, '_convoca_horas_voluntariado_total', true );
-						$turnos_realizados = $wpdb->get_var(
-							$wpdb->prepare(
-								"SELECT COUNT(*) FROM {$wpdb->postmeta} pm
-								INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id AND p.post_type = 'centro_turno'
-								WHERE pm.meta_key = '_id_responsable' AND pm.meta_value = %d
-								AND p.ID IN (
-									SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_estado_real' AND meta_value = 'realizado'
-								)",
-								$u->ID
-							)
-						);
+						$turnos_realizados = $turnos_por_id[ (int) $u->ID ] ?? 0;
 						?>
 						<tr>
 							<td><strong><?php echo esc_html( $u->display_name ); ?></strong></td>
