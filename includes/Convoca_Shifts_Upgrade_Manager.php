@@ -198,12 +198,28 @@ class Convoca_Shifts_Upgrade_Manager extends \Convoca\Core\Upgrade_Manager {
 	protected function upgrade_to_2_5_2_member_meta_key(): void {
 		global $wpdb;
 
+		// `postmeta` no tiene índice único en (post_id, meta_key): si una ficha ya tenía la clave nueva
+		// —porque se guardó con el código nuevo antes de correr la migración—, el UPDATE a secas dejaba
+		// **dos** filas con la misma clave y `get_post_meta` devuelve la primera, que puede ser la vieja.
+		// Se borran las obsoletas antes de renombrar (shifts#89).
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- migración puntual sobre tabla del núcleo.
+		$sobrantes = $wpdb->query(
+			"DELETE viejo FROM {$wpdb->postmeta} viejo
+			 INNER JOIN {$wpdb->postmeta} nuevo
+				ON nuevo.post_id = viejo.post_id AND nuevo.meta_key = '_convoca_member_id'
+			 WHERE viejo.meta_key = '_convoca_miembro_id'"
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- idem.
 		$updated = $wpdb->query(
 			"UPDATE {$wpdb->postmeta}
 			SET meta_key = '_convoca_member_id'
 			WHERE meta_key = '_convoca_miembro_id'"
 		);
 
-		\Convoca\Core\Logger::info( 'CST Upgrade 2.5.2: claves _convoca_miembro_id migradas a _convoca_member_id (filas: ' . (int) $updated . ').', 'CST/Upgrade' );
+		\Convoca\Core\Logger::info(
+			'CST Upgrade 2.5.2: claves _convoca_miembro_id migradas a _convoca_member_id (renombradas: ' . (int) $updated . ', descartadas por duplicadas: ' . (int) $sobrantes . ').',
+			'CST/Upgrade'
+		);
 	}
 }

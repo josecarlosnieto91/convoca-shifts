@@ -78,7 +78,7 @@ function convoca_shifts_force_redirect_standard_editor(): void {
 add_action( 'admin_post_convoca_shifts_quick_add_turno', 'Convoca\Shifts\convoca_shifts_process_quick_add_turno' );
 function convoca_shifts_process_quick_add_turno(): void {
 	if ( ! isset( $_POST['convoca_shifts_quick_add_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['convoca_shifts_quick_add_nonce'] ), 'convoca_shifts_quick_add_action' ) ) {
-		wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&convoca_shifts_msg=error&convoca_shifts_err=' . rawurlencode( __( 'Nonce inválido.', 'convoca-shifts' ) ) ) );
+		wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&convoca_shifts_msg=error&convoca_shifts_err=nonce' ) );
 		exit;
 	}
 
@@ -114,7 +114,9 @@ function convoca_shifts_process_quick_add_turno(): void {
 		wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&convoca_shifts_msg=created' ) );
 		exit;
 	} else {
-		wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&convoca_shifts_msg=error&convoca_shifts_err=' . rawurlencode( $post_id->get_error_message() ) ) );
+		// El **código**, no el mensaje (shifts#83): un texto libre en la URL se puede sustituir desde fuera
+		// y el panel lo pintaba con el aspecto de la aplicación.
+		wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&convoca_shifts_msg=error&convoca_shifts_err=' . rawurlencode( (string) $post_id->get_error_code() ) ) );
 		exit;
 	}
 }
@@ -129,7 +131,19 @@ function convoca_shifts_turno_rapido_notices(): void {
 		if ( $_GET['convoca_shifts_msg'] === 'created' ) {
 			echo '<div class="convoca-alert convoca-alert--success" style="display:block;margin-bottom:20px;"><p>' . esc_html__( 'Turno creado correctamente.', 'convoca-shifts' ) . '</p></div>';
 		} elseif ( $_GET['convoca_shifts_msg'] === 'error' ) {
-			$err = isset( $_GET['convoca_shifts_err'] ) ? sanitize_text_field( wp_unslash( $_GET['convoca_shifts_err'] ) ) : esc_html__( 'No se ha podido crear el turno y no hay mas detalle. Vuelve a intentarlo; si se repite, avisa a quien mantiene el sistema.', 'convoca-shifts' );
+			// Se traduce un **código**, no se pinta lo que traiga la URL (shifts#83). Cualquiera podía
+			// mandar un enlace con `convoca_shifts_err=Tu sesión ha caducado, llama al 900…` y el panel lo
+			// mostraba como aviso de la aplicación.
+			$codigo = isset( $_GET['convoca_shifts_err'] ) ? sanitize_key( wp_unslash( $_GET['convoca_shifts_err'] ) ) : '';
+
+			$mensajes = array(
+				'nonce'            => __( 'La sesión ha caducado. Vuelve a intentarlo.', 'convoca-shifts' ),
+				'empty_content'    => __( 'Faltan datos del turno.', 'convoca-shifts' ),
+				'db_insert_error'  => __( 'No se ha podido guardar el turno en la base de datos. Vuelve a intentarlo; si se repite, avisa a quien mantiene el sistema.', 'convoca-shifts' ),
+			);
+
+			$err = $mensajes[ $codigo ] ?? __( 'No se ha podido crear el turno. Vuelve a intentarlo; si se repite, avisa a quien mantiene el sistema.', 'convoca-shifts' );
+
 			echo '<div class="convoca-alert convoca-alert--danger" style="display:block;margin-bottom:20px;"><p><strong>Error:</strong> ' . esc_html( $err ) . '</p></div>';
 		}
 	}

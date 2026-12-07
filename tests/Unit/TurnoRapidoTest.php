@@ -135,24 +135,40 @@ final class TurnoRapidoTest extends TestCase {
 	}
 
 	/**
-	 * El de error enseña el detalle que devolvió el alta.
+	 * El de error traduce el código que dejó el alta (shifts#83).
 	 */
-	public function test_el_aviso_de_error_con_detalle(): void {
+	public function test_el_aviso_de_error_traduce_el_codigo(): void {
 		$this->en_el_listado();
 		$_GET['convoca_shifts_msg'] = 'error';
-		$_GET['convoca_shifts_err'] = 'La fecha no es válida.';
+		$_GET['convoca_shifts_err'] = 'nonce';
 
 		ob_start();
 		\Convoca\Shifts\convoca_shifts_turno_rapido_notices();
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'La fecha no es válida.', $html );
+		$this->assertStringContainsString( 'La sesión ha caducado', $html );
 	}
 
 	/**
-	 * Y sin detalle, dice que no lo hay en vez de dejar el mensaje a medias.
+	 * Y un texto libre en la URL **no** se pinta: es el vector de phishing reflejado (shifts#83).
 	 */
-	public function test_el_aviso_de_error_sin_detalle(): void {
+	public function test_un_texto_libre_en_la_url_no_se_pinta(): void {
+		$this->en_el_listado();
+		$_GET['convoca_shifts_msg'] = 'error';
+		$_GET['convoca_shifts_err'] = 'Tu suscripción ha caducado, llama al 900 000 000';
+
+		ob_start();
+		\Convoca\Shifts\convoca_shifts_turno_rapido_notices();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringNotContainsString( '900 000 000', $html, 'el texto de la URL no se refleja' );
+		$this->assertStringContainsString( 'No se ha podido crear el turno', $html, 'se dice lo genérico' );
+	}
+
+	/**
+	 * Sin código, el mensaje genérico.
+	 */
+	public function test_el_aviso_de_error_sin_codigo(): void {
 		$this->en_el_listado();
 		$_GET['convoca_shifts_msg'] = 'error';
 
@@ -160,7 +176,7 @@ final class TurnoRapidoTest extends TestCase {
 		\Convoca\Shifts\convoca_shifts_turno_rapido_notices();
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'no hay mas detalle', $html );
+		$this->assertStringContainsString( 'No se ha podido crear el turno', $html );
 	}
 
 	/**

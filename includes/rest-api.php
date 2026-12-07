@@ -335,27 +335,15 @@ function convoca_shifts_rest_apuntarse_turno( WP_REST_Request $request ) {
 		return new \WP_Error( 'ya_cubierto', 'Alguien se ha adelantado 😅 Este turno ya está cubierto.', array( 'status' => 409 ) );
 	}
 
-	// Lock user's existing shifts to prevent concurrent overlaps.
-	$hora_fin        = get_post_meta( $post_id, '_hora_fin', true );
-	$user_shift_lock = $wpdb->get_results(
-		$wpdb->prepare(
-			"SELECT p.ID FROM {$wpdb->posts} p
-         INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id AND pm.meta_key = '_id_responsable'
-         INNER JOIN {$wpdb->postmeta} pmi ON p.ID = pmi.post_id AND pmi.meta_key = '_fecha_inicio'
-         INNER JOIN {$wpdb->postmeta} pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_hora_fin'
-         WHERE p.post_type = 'centro_turno' AND p.post_status = 'publish'
-         AND pm.meta_value = %d
-         AND pmi.meta_value < %s
-         AND pm2.meta_value > %s
-         AND p.ID != %d
-         FOR UPDATE",
-			$user_id,
-			$fecha_inicio_turno,
-			$hora_fin,
-			$post_id
-		)
-	);
+	$hora_fin = get_post_meta( $post_id, '_hora_fin', true );
 
+	// Aquí había una consulta con `FOR UPDATE` que **no servía**: comparaba `_fecha_inicio` (fecha y hora
+	// completas) con una hora suelta (`_hora_fin`, `HH:MM`), así que el rango salía mal y bloqueaba
+	// *todos* los turnos anteriores de la persona. Su resultado no se usaba para nada, y el solape real lo
+	// decide `check_user_overlap()` justo debajo, que sí compara fechas con fechas y bloquea lo que
+	// corresponde (shifts#74). Dos bloqueos amplios dentro de una transacción son la receta de un
+	// interbloqueo entre dos personas apuntándose a la vez.
+	//
 	// Check for overlap INSIDE the transaction (with FOR UPDATE to lock conflicting rows).
 	$conflict_id = convoca_shifts_check_user_overlap( $user_id, $fecha_inicio_turno, $hora_fin, $post_id, true );
 	if ( $conflict_id ) {
@@ -439,7 +427,9 @@ function convoca_shifts_rest_apuntarse_turno( WP_REST_Request $request ) {
 		$fecha_para_email = $post->post_date;
 	}
 	// Sale con la identidad de Convoca. Sin copia: el destinatario ya es la asociación (issue convoca-core#6).
-	\Convoca\Core\Mailer::send(
+	// Se mira el retorno (shifts#76): el aviso a la asociación de que alguien ha cubierto un turno es el
+	// único que recibe. Un fallo silencioso aquí deja a la coordinación creyendo que el turno sigue libre.
+	$enviado = \Convoca\Core\Mailer::send(
 		$admin_email,
 		'Turno cubierto: ' . $post->post_title,
 		'El voluntario ' . convoca_shifts_nombre_visible( $user_info ) . ' ha cubierto el turno del ' . $fecha_para_email . '.',
@@ -450,6 +440,10 @@ function convoca_shifts_rest_apuntarse_turno( WP_REST_Request $request ) {
 			'entity_id' => $post->ID,
 		)
 	);
+
+	if ( false === $enviado ) {
+		\Convoca\Core\Logger::warning( 'No se pudo avisar a la asociación del turno cubierto', 'Turnos/API', $post->ID );
+	}
 
 	return rest_ensure_response(
 		array(
@@ -570,7 +564,18 @@ function convoca_shifts_rest_apuntarse_proximo( WP_REST_Request $request ) {
 
 	// El SELECT con FOR UPDATE bloquea la fila del turno; se relee la meta ya dentro del cerrojo.
 	// Si otro la cubrió mientras esperábamos, esta petición no vuelve a asignar (#42).
-	if ( (int) get_post_meta( $turno_id, '_id_responsable', true ) > 0 ) {
+	//
+	// Se invalida la caché de la ficha antes de releer (shifts#75): dentro de una transacción,
+	// `get_post_meta()` puede devolver el valor de antes del cerrojo, y entonces esta petición vuelve a
+	// asignar un turno que otro acaba de cubrir.
+	wp_cache_delete( $turno_id, 'post_meta' );
+
+	// Una fila con la meta vacía no es un turno cubierto: `(int) '' === 0` daba «libre» y luego el
+	// `UPDATE … meta_value = '0'` no casaba con `''`, así que el socio recibía 409 y el turno se quedaba
+	// inasignable para siempre. Vacío es «sin asignar», y punto.
+	$responsable_actual = (string) get_post_meta( $turno_id, '_id_responsable', true );
+
+	if ( '' !== $responsable_actual && (int) $responsable_actual > 0 ) {
 		$wpdb->query( 'ROLLBACK' );
 		return new \WP_Error( 'ya_cubierto', 'Alguien se ha adelantado 😅', array( 'status' => 409 ) );
 	}

@@ -235,7 +235,9 @@ class No_Show_Manager {
 		$message = (string) apply_filters( 'convoca_shifts_no_show_email_socio', $message, $user, $count );
 
 		// Sale con la identidad de Convoca y con copia a la asociación (issue convoca-core#6).
-		\Convoca\Core\Mailer::send(
+		// Se mira el retorno (shifts#76): un fallo de envío silencioso deja al socio sin aviso de que
+		// acumula faltas, que es justo lo que este correo existe para decir.
+		$enviado = \Convoca\Core\Mailer::send(
 			$user->user_email,
 			$subject,
 			$message,
@@ -245,6 +247,10 @@ class No_Show_Manager {
 				'entity_id' => $user_id,
 			)
 		);
+
+		if ( false === $enviado ) {
+			\Convoca\Core\Logger::warning( 'No se pudo enviar el aviso de faltas a ' . $user->user_email, 'Turnos/NoShow', $user_id );
+		}
 	}
 
 	/**
@@ -271,7 +277,9 @@ class No_Show_Manager {
 		$message = (string) apply_filters( 'convoca_shifts_no_show_email_admin', $message, $user, $count );
 
 		// Sale con la identidad de Convoca. Sin copia: el destinatario ya es la asociación (issue convoca-core#6).
-		\Convoca\Core\Mailer::send(
+		// El aviso a la coordinación, igual (shifts#76): si no sale, que quede en el registro en vez de
+		// desaparecer.
+		$enviado = \Convoca\Core\Mailer::send(
 			$email,
 			$subject,
 			$message,
@@ -282,5 +290,9 @@ class No_Show_Manager {
 				'entity_id' => $user_id,
 			)
 		);
+
+		if ( false === $enviado ) {
+			\Convoca\Core\Logger::warning( 'No se pudo enviar el aviso de faltas a coordinación (' . $email . ')', 'Turnos/NoShow', $user_id );
+		}
 	}
 }

@@ -1,3 +1,51 @@
+## [2.5.62] — 2026-12-07
+
+### Concurrencia
+
+- **Apuntarse ya no bloquea todos tus turnos anteriores (#74).** Había un `SELECT … FOR UPDATE` que comparaba
+  `_fecha_inicio` (fecha y hora completas) con `_hora_fin` (`HH:MM`) como límite superior: el rango salía
+  mal y bloqueaba *todos* los turnos previos de la persona. Y su resultado **no se usaba**. Dos bloqueos
+  amplios dentro de una transacción son la receta de un interbloqueo entre dos personas apuntándose a la
+  vez. El solape real lo decide `check_user_overlap()`, que sí compara fechas con fechas.
+- **La relectura dentro del cerrojo invalida la caché (#75).** Con caché de objetos persistente,
+  `get_post_meta()` devolvía el valor de antes del bloqueo y esta petición volvía a asignar un turno que
+  otro acababa de cubrir.
+- **Una meta vacía es «sin asignar» (#75).** `(int) '' === 0` pasaba el filtro como libre, y luego el
+  `UPDATE … meta_value = '0'` no casaba con `''`: el socio recibía 409 y el turno quedaba inasignable.
+
+### Correo
+
+- **Los cuatro envíos miran el retorno (#76).** El recordatorio se marcaba como enviado aunque
+  `Mailer::send()` devolviera `false`: un fallo de envío se convertía en un aviso perdido **y silencioso**.
+  Ahora se marca solo si salió, y si no queda en el registro y el siguiente pase lo reintenta.
+
+### Arranque
+
+- **Core se comprueba antes de cargar nada (#77).** La comprobación estaba al final: se cargaban los
+  dieciocho `require` y se llamaban `Ical::init()` e `Importador::init()` antes de mirar si Core existe.
+  Sin Core, esos `init()` alcanzaban clases que no están, con la asignación ya confirmada.
+
+### Revisión de voluntarios
+
+- **Revocar no pisa el estado de un turno que ya ocurrió (#78).** Y no libera los turnos en los que la
+  persona solo figura como monitor: se le quita del monitor y se respeta la plaza del responsable.
+
+### Panel
+
+- **El aviso de error traduce un código, no refleja la URL (#83).** Cualquiera podía mandar un enlace con
+  `convoca_shifts_err=Tu sesión ha caducado, llama al 900…` y el panel lo pintaba como aviso de la
+  aplicación. Phishing reflejado con la ropa del sistema.
+
+### Migración
+
+- **La 2.5.2 ya no puede dejar dos filas con la misma clave (#89).** `postmeta` no tiene índice único:
+  si una ficha ya tenía `_convoca_member_id`, el `UPDATE` a secas dejaba dos y `get_post_meta` devolvía la
+  primera, que podía ser la vieja.
+
+### Pruebas
+
+539 pruebas, 1537 aserciones. Diez casos nuevos; tres fallan al reponer su defecto.
+
 ## [2.5.61] — 2026-12-07
 
 ### Lo que el plugin dice de sí mismo

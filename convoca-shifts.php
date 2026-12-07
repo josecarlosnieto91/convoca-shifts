@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Shifts
  * Plugin URI:        https://getconvoca.app
  * Description:       Volunteer shift management for community centers.
- * Version: 2.5.61
+ * Version: 2.5.62
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -59,6 +59,28 @@ if ( file_exists( $composer_autoload ) ) {
 	require_once $composer_autoload;
 }
 
+/*
+ * ── Convoca Core, antes que nada ────────────────────────
+ *
+ * Esta comprobación estaba **al final** del arranque (shifts#77): se cargaban los dieciocho `require`, se
+ * llamaban `Ical::init()` e `Importador::init()` y solo entonces se miraba si Core existe. Sin Core, esos
+ * `init()` alcanzaban clases que no están —`\\Convoca\\Core\\Mailer` en la ruta de apuntarse, por ejemplo—
+ * después de haber confirmado la asignación.
+ *
+ * Va antes de los `require` para que el plugin, sin su dependencia, no ejecute nada.
+ */
+if ( ! class_exists( '\\Convoca\\Core\\Utils' ) ) {
+	add_action(
+		'admin_notices',
+		function (): void {
+			printf(
+				'<div class="notice notice-error"><p><strong>Convoca Shifts:</strong> Este plugin requiere el plugin <strong>Convoca Core</strong> activo.</p></div>'
+			);
+		}
+	);
+	return;
+}
+
 // Includes.
 require_once CONVOCA_SHIFTS_DIR . 'includes/ical.php';
 require_once CONVOCA_SHIFTS_DIR . 'includes/privacidad-registro.php';
@@ -101,18 +123,7 @@ require_once CONVOCA_SHIFTS_DIR . 'includes/Admin_Auditoria_Horas.php';
 */
 // Core classes auto-loaded via Convoca Core's Composer PSR-4
 
-/* ── Dependency Check ──────────────────────────────────── */
-if ( ! class_exists( '\\Convoca\\Core\\Utils' ) ) {
-	add_action(
-		'admin_notices',
-		function (): void {
-			printf(
-				'<div class="notice notice-error"><p><strong>Convoca Shifts:</strong> Este plugin requiere el plugin <strong>Convoca Core</strong> activo.</p></div>'
-			);
-		}
-	);
-	return;
-}
+
 
 /* ── Enqueue Styles ──────────────────────────────────── */
 add_action(

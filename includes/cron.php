@@ -194,7 +194,7 @@ function convoca_shifts_send_reminders(): void {
 					);
 
 					// Sale con la identidad de Convoca y con copia a la asociación (issue convoca-core#6).
-					\Convoca\Core\Mailer::send(
+					$enviado = \Convoca\Core\Mailer::send(
 						$user->user_email,
 						$subject,
 						$message,
@@ -205,8 +205,18 @@ function convoca_shifts_send_reminders(): void {
 						)
 					);
 
-					// Mark as sent.
-					update_post_meta( $post_id, '_convoca_shifts_reminder_sent', 1 );
+					// Solo se marca si salió (shifts#76). Marcarlo siempre convertía un fallo de envío en un
+					// recordatorio perdido **y** silencioso: el turno figuraba como avisado y nadie se
+					// enteraba. Si falla, se queda sin marcar y el siguiente pase lo reintenta.
+					if ( false === $enviado ) {
+						\Convoca\Core\Logger::warning(
+							'No se pudo enviar el recordatorio del turno a ' . $user->user_email,
+							'Turnos/Cron',
+							$post_id
+						);
+					} else {
+						update_post_meta( $post_id, '_convoca_shifts_reminder_sent', 1 );
+					}
 				}
 			}
 			wp_reset_postdata();
