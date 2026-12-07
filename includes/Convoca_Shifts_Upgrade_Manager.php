@@ -69,7 +69,34 @@ class Convoca_Shifts_Upgrade_Manager extends \Convoca\Core\Upgrade_Manager {
 			'2.3.0' => array( $this, 'upgrade_to_2_3_0' ),
 			'2.5.2' => array( $this, 'upgrade_to_2_5_2_member_meta_key' ),
 			'2.5.3' => array( $this, 'upgrade_to_2_5_3_hour_ledger_links' ),
+			'2.5.56' => array( $this, 'upgrade_to_2_5_56_indice_registro' ),
 		);
+	}
+
+	/**
+	 * Upgrade 2.5.56: el índice de `created_at` en la tabla del registro de actividad.
+	 *
+	 * `dbDelta` no toca una tabla que ya existe salvo que se le vuelva a pasar el esquema, y el esquema
+	 * solo se construye en la activación. Los sitios que ya tenían la tabla —todos— se quedaban sin el
+	 * índice y la purga diaria hacía recorrido completo (shifts#68). Comprobado en la demo: tras
+	 * desplegar 2.5.56 el índice seguía sin estar hasta ejecutar esta migración.
+	 */
+	protected function upgrade_to_2_5_56_indice_registro(): void {
+		global $wpdb;
+
+		$tabla = $wpdb->prefix . 'convoca_shifts_activity_log';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabla propia.
+		$indices = $wpdb->get_results( "SHOW INDEX FROM {$tabla}", ARRAY_A );
+
+		foreach ( (array) $indices as $indice ) {
+			if ( isset( $indice['Column_name'] ) && 'created_at' === $indice['Column_name'] ) {
+				return; // Ya está.
+			}
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- idem.
+		$wpdb->query( "ALTER TABLE {$tabla} ADD INDEX created_at (created_at)" );
 	}
 
 	/**

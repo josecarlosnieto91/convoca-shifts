@@ -50,7 +50,7 @@ if ( ! defined( 'CONVOCA_SHIFTS_DB_VERSION' ) ) {
 	// significan lo mismo (en gateway ya son dos constantes): la del plugin sube en cada release, esta
 	// solo cuando cambian las migraciones. Aqui queda el valor que tenia la constante unica (2.5.10) para
 	// no disparar ninguna migracion que no tocaba.
-	define( 'CONVOCA_SHIFTS_DB_VERSION', '2.5.10' );
+	define( 'CONVOCA_SHIFTS_DB_VERSION', '2.5.56' );
 }
 
 /* ── Composer autoload ─────────────────────────────── */

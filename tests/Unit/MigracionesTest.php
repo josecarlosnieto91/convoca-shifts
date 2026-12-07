@@ -78,7 +78,7 @@ class MigracionesTest extends TestCase {
 	public function test_las_migraciones_registradas(): void {
 		$callbacks = (array) $this->llamar( 'get_upgrade_callbacks' );
 
-		$this->assertSame( array( '1.6.3', '2.3.0', '2.5.2', '2.5.3' ), array_keys( $callbacks ) );
+		$this->assertSame( array( '1.6.3', '2.3.0', '2.5.2', '2.5.3', '2.5.56' ), array_keys( $callbacks ) );
 		foreach ( $callbacks as $version => $callback ) {
 			// Los métodos son PROTEGIDOS: `is_callable()` desde fuera dice que no. Se comprueba que existen en
 			// la clase, que es lo que de verdad puede romperse al renombrar.
