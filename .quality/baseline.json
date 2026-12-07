@@ -2,17 +2,17 @@
  "repo": "convoca-shifts",
  "fecha": "2026-10-26",
  "phpstan_errors": 0,
- "phpmd_total": 97,
+ "phpmd_total": 99,
  "semgrep_errors": 0,
  "composer_advisories": 0,
  "secretos": 0,
  "nota": "Ratchet: estos numeros solo pueden bajar. Subirlos exige justificarlo en el PR.",
  "justificacion": {
   "phpmd_total": {
-   "de": 94,
-   "a": 97,
-   "motivo": "#58: parametro de transaccion y dos ramas; #67: paginacion del export y comprobacion de capacidad.",
-   "medido": "97 en el CI.",
+   "de": 97,
+   "a": 99,
+   "motivo": "#76: cuatro envios con su rama de fallo; #78: monitor y responsable por separado; #77: comprobacion movida.",
+   "medido": "99 en el CI.",
    "fecha": "2026-12-07"
   }
  }
