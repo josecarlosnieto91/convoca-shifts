@@ -2,17 +2,17 @@
  "repo": "convoca-shifts",
  "fecha": "2026-10-26",
  "phpstan_errors": 0,
- "phpmd_total": 94,
+ "phpmd_total": 97,
  "semgrep_errors": 0,
  "composer_advisories": 0,
  "secretos": 0,
  "nota": "Ratchet: estos numeros solo pueden bajar. Subirlos exige justificarlo en el PR.",
  "justificacion": {
   "phpmd_total": {
-   "de": 92,
-   "a": 94,
-   "motivo": "#69: la funcion de duracion y la rama del tope; #71: la consolidacion del contador duplicado.",
-   "medido": "94 en el CI.",
+   "de": 94,
+   "a": 97,
+   "motivo": "#58: parametro de transaccion y dos ramas; #67: paginacion del export y comprobacion de capacidad.",
+   "medido": "97 en el CI.",
    "fecha": "2026-12-07"
   }
  }
