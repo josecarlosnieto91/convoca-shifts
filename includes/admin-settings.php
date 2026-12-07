@@ -30,7 +30,9 @@ function convoca_shifts_add_settings_menu(): void {
 		'edit.php?post_type=centro_turno',
 		__( 'Ajustes del Sistema', 'convoca-shifts' ),
 		__( 'Ajustes', 'convoca-shifts' ),
-		'manage_inscripciones',
+		// Capacidad del propio plugin (shifts#90). Era `manage_inscripciones`, que la concede Convoca
+		// Enroll: en un sitio sin Enroll nadie podía abrir los ajustes, ni siquiera el administrador.
+		'manage_options',
 		'convoca_shifts_settings',
 		'Convoca\\Shifts\\convoca_shifts_settings_page'
 	);

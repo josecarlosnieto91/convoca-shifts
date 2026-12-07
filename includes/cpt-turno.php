@@ -525,12 +525,20 @@ function convoca_shifts_save_turno_meta( mixed $post_id ): void {
 	$apoyo = isset( $_POST['convoca_shifts_necesita_apoyo'] ) ? 1 : 0;
 	update_post_meta( $post_id, '_necesita_apoyo', $apoyo );
 
-	if ( isset( $_POST['convoca_shifts_estado_real'] ) ) {
-		update_post_meta( $post_id, '_estado_real', sanitize_text_field( wp_unslash( $_POST['convoca_shifts_estado_real'] ) ) );
+	// Dos listas blancas (shifts#72): `_estado_real` y `_estado` son lo que decide si un turno acredita
+	// horas y en qué estado sale en el calendario. Escribir ahí una cadena cualquiera —desde un POST
+	// manipulado o desde una versión futura del formulario— deja el turno en un estado que no existe.
+	$estados_reales = array( 'pendiente', 'realizado', 'no_asistio', 'justificada', 'cancelada_aviso' );
+	$estados_turno  = array( 'abierto_disponible', 'abierto_ocupado', 'cerrado', 'cancelado' );
+
+	$nuevo_real = isset( $_POST['convoca_shifts_estado_real'] ) ? sanitize_text_field( wp_unslash( $_POST['convoca_shifts_estado_real'] ) ) : '';
+	if ( in_array( $nuevo_real, $estados_reales, true ) ) {
+		update_post_meta( $post_id, '_estado_real', $nuevo_real );
 	}
 
-	if ( isset( $_POST['convoca_shifts_estado'] ) ) {
-		update_post_meta( $post_id, '_estado', sanitize_text_field( wp_unslash( $_POST['convoca_shifts_estado'] ) ) );
+	$nuevo_estado = isset( $_POST['convoca_shifts_estado'] ) ? sanitize_text_field( wp_unslash( $_POST['convoca_shifts_estado'] ) ) : '';
+	if ( in_array( $nuevo_estado, $estados_turno, true ) ) {
+		update_post_meta( $post_id, '_estado', $nuevo_estado );
 	}
 
 	if ( isset( $_POST['convoca_shifts_actividad_term'] ) ) {
@@ -835,7 +843,13 @@ function convoca_shifts_save_turno_quick_edit( mixed $post_id, mixed $post ): vo
 	}
 
 	if ( isset( $_POST['convoca_shifts_estado_real'] ) ) {
-		$new_status = sanitize_text_field( wp_unslash( $_POST['convoca_shifts_estado_real'] ) );
+		// Lista blanca también en la edición rápida (shifts#72): este camino llega al libro de horas.
+		$estados_validos = array( 'pendiente', 'realizado', 'no_asistio', 'justificada', 'cancelada_aviso' );
+		$candidato       = sanitize_text_field( wp_unslash( $_POST['convoca_shifts_estado_real'] ) );
+
+		if ( in_array( $candidato, $estados_validos, true ) ) {
+			$new_status = $candidato;
+		}
 	}
 
 	$cambio_responsable = $new_id !== $old_id;

@@ -55,7 +55,7 @@ final class AdminSettingsTest extends TestCase {
 		$paginas = $GLOBALS['_sh_admin_paginas'];
 
 		$this->assertCount( 2, $paginas );
-		$this->assertSame( 'manage_inscripciones', $paginas[0]['cap'], 'los ajustes piden la capacidad de inscripciones' );
+		$this->assertSame( 'manage_options', $paginas[0]['cap'], 'los ajustes piden una capacidad propia del plugin, no la de Enroll' );
 		$this->assertSame( 'manage_options', $paginas[1]['cap'], 'el diagnóstico, la de administración' );
 		$this->assertSame( 'Convoca\\Shifts\\convoca_shifts_status_page', $paginas[1]['callback'] );
 	}

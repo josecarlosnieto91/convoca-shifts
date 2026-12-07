@@ -40,14 +40,22 @@ function convoca_shifts_estadisticas_page(): void {
 	$table_log    = $wpdb->prefix . 'convoca_shifts_activity_log';
 	$table_exists = $wpdb->get_var( "SHOW TABLES LIKE '$table_log'" );
 
+	// Crear la tabla es una acción, no una consulta: exige nonce y permiso (shifts#82). Antes bastaba con
+	// una URL GET para ejecutar DDL y dejar el enlace en el historial del navegador.
 	if ( isset( $_GET['convoca_shifts_fix_logs'] ) ) {
+		check_admin_referer( 'convoca_shifts_fix_logs' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'No tienes permisos para reparar la tabla.', 'convoca-shifts' ), '', array( 'response' => 403 ) );
+		}
+
 		convoca_shifts_create_log_table();
 		echo '<div class="updated"><p>' . esc_html__( 'Intento de creación de tabla realizado.', 'convoca-shifts' ) . '</p></div>';
 	}
 
 	if ( ! $table_exists ) {
 		/* translators: %s: database table name */
-		echo '<div class="error"><p>' . esc_html( sprintf( __( 'La tabla de logs (%s) no existe. El registro de actividad no funcionará.', 'convoca-shifts' ), $table_log ) ) . ' <a href="' . esc_url( admin_url( 'edit.php?post_type=centro_turno&page=convoca_shifts_estadisticas&convoca_shifts_fix_logs=1' ) ) . '" class="convoca-btn convoca-btn-outline">' . esc_html__( 'Intentar crear ahora', 'convoca-shifts' ) . '</a></p></div>';
+		echo '<div class="error"><p>' . esc_html( sprintf( __( 'La tabla de logs (%s) no existe. El registro de actividad no funcionará.', 'convoca-shifts' ), $table_log ) ) . ' <a href="' . esc_url( \wp_nonce_url( admin_url( 'edit.php?post_type=centro_turno&page=convoca_shifts_estadisticas&convoca_shifts_fix_logs=1' ), 'convoca_shifts_fix_logs' ) ) . '" class="convoca-btn convoca-btn-outline">' . esc_html__( 'Intentar crear ahora', 'convoca-shifts' ) . '</a></p></div>';
 	}
 
 	// Las personas las aporta quien las gestiona; Shifts no pregunta por capacidades.

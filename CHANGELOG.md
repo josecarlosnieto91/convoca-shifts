@@ -1,3 +1,21 @@
+## [2.5.59] — 2026-12-07
+
+### Permisos y validación
+
+- **Los Ajustes piden una capacidad del plugin, no la de Enroll (#90).** Usaban `manage_inscripciones`, que
+  la concede Convoca Enroll: en un sitio sin Enroll **nadie** podía abrir los ajustes, ni el administrador.
+- **Reparar la tabla del registro exige nonce y permiso (#82).** Bastaba una URL GET para ejecutar DDL, y el
+  enlace quedaba en el historial del navegador.
+- **Los estados tienen lista blanca (#72).** `_estado_real` y `_estado` son lo que decide si un turno
+  acredita horas: se escribían con `sanitize_text_field`, que limpia pero no valida. Cualquier cadena
+  entraba, desde un POST manipulado o desde un formulario futuro. Ahora se comprueba contra la lista en los
+  dos caminos que escriben (meta boxes y edición rápida).
+- **`[proximos_turnos cantidad="999999"]` ya no pide el histórico entero (#73).** Acotada entre 1 y 50.
+
+### Pruebas
+
+519 pruebas, 1478 aserciones. Ocho casos nuevos; tres fallan al reponer su defecto.
+
 ## [2.5.58] — 2026-12-07
 
 ### Una transacción, una dueña

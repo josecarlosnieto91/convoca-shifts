@@ -161,6 +161,13 @@ namespace {
 
     if (!\function_exists('get_userdata')) {
         /**
+         * URL con nonce, como la de WordPress: añade `_wpnonce` con el valor del nonce de esa acción.
+         */
+        function wp_nonce_url($actionurl, $action = -1, $name = '_wpnonce') {
+            return $actionurl . ( \strpos($actionurl, '?') === false ? '?' : '&' ) . $name . '=' . \substr( \md5( (string) $action ), 0, 10 );
+        }
+
+        /**
          * Primado de caché de metas: en el arnés los metas ya están en el almacén, así que no hay nada
          * que primar. Existe para que el código real, que lo llama para ahorrarse consultas, se pueda
          * ejecutar tal cual.

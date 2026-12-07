@@ -464,7 +464,9 @@ function convoca_shifts_proximos_turnos( mixed $atts ) {
 	$now  = current_time( 'mysql' );
 	$args = array(
 		'post_type'      => 'centro_turno',
-		'posts_per_page' => $atts['cantidad'],
+		// Acotada (shifts#73): `[proximos_turnos cantidad="999999"]` en una página pública pedía el
+		// histórico entero en cada visita.
+		'posts_per_page' => max( 1, min( 50, (int) $atts['cantidad'] ) ),
 		'post_status'    => 'publish',
 		'orderby'        => 'date',
 		'order'          => 'ASC',
