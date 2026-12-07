@@ -1,3 +1,32 @@
+## [2.5.58] — 2026-12-07
+
+### Una transacción, una dueña
+
+- **`Hour_Sync` deja de abrir su propia transacción cuando la abre otro (#58).** Hacía `START TRANSACTION`,
+  que en MySQL **confirma** la del llamador, y luego su `COMMIT`: el `ROLLBACK` de quien marcaba la
+  asistencia no deshacía nada. Si la sincronización fallaba, `_estado_real` quedaba en `realizado` **sin
+  horas y sin aviso**. Ahora recibe `$en_transaccion`: si es suya, la abre y la cierra; si es del llamador,
+  la usa y **relanza** el error para que él deshaga.
+- **`cambiar_asistencia()` agrupa sus dos operaciones.** Quitar las horas al anterior y acreditarlas al
+  nuevo iban en transacciones separadas: si la segunda fallaba, el anterior quedaba sin sus horas y el nuevo
+  sin las suyas. Ahora van juntas o no van.
+  Y si no hay nada que tocar, no se abre ninguna — el guardado normal de un turno no paga una ida y vuelta
+  al servidor por un cambio que no toca el libro.
+
+### Exportaciones
+
+- **La exportación de turnos deja rastro (#67).** Lleva nombre y correo de todos los voluntarios y las notas
+  internas: sacar la lista de personas del sitio no quedaba registrado en ninguna parte. Ahora se anota en
+  `convoca_shifts_activity_log`.
+- **Y va por lotes de 200 con las metas primadas.** Con `posts_per_page => -1` traía todos los turnos a
+  memoria y resolvía las metas de cada fila una a una.
+- **La capacidad se comprueba antes que el nonce.** Al revés, quien no podía exportar recibía el mensaje del
+  nonce en vez del de permisos.
+
+### Pruebas
+
+511 pruebas, 1462 aserciones. Siete casos nuevos sobre las transacciones y la exportación.
+
 ## [2.5.57] — 2026-12-07
 
 ### Una sola cifra para las horas

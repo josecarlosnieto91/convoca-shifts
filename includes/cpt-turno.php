@@ -698,9 +698,11 @@ function convoca_shifts_handle_admin_attendance_action(): void {
 		try {
 			update_post_meta( $post_id, '_estado_real', $status );
 
-			// Sync hours if applicable.
+			// Las horas dentro de **esta** transacción (shifts#58): `Hour_Sync` no abre la suya, porque
+			// `START TRANSACTION` confirma implícitamente la de fuera y el `ROLLBACK` de aquí no deshacía
+			// nada. Si falla, se lanza y el `catch` de abajo deshace el cambio de estado también.
 			if ( class_exists( '\\Convoca\\Shifts\\Hour_Sync' ) ) {
-				\Convoca\Shifts\Hour_Sync::sync_hours_to_volunteer_global( $post_id, $id_responsable, $status );
+				\Convoca\Shifts\Hour_Sync::sync_hours_to_volunteer_global( $post_id, $id_responsable, $status, true );
 			}
 
 			$wpdb->query( 'COMMIT' );
@@ -879,22 +881,45 @@ function convoca_shifts_save_turno_quick_edit( mixed $post_id, mixed $post ): vo
 // --- Exportador CSV ---.
 add_action( 'admin_init', 'Convoca\Shifts\convoca_shifts_exportar_csv_turnos' );
 function convoca_shifts_exportar_csv_turnos(): void {
-	if ( isset( $_POST['convoca_shifts_action'] ) && $_POST['convoca_shifts_action'] === 'exportar_csv' && check_admin_referer( 'convoca_shifts_exportar_csv_action' ) ) {
-		if ( ! current_user_can( 'convoca_shifts_manage_turnos' ) ) {
-			return;
-		}
+	if ( ! isset( $_POST['convoca_shifts_action'] ) || 'exportar_csv' !== $_POST['convoca_shifts_action'] ) {
+		return;
+	}
 
-		$filename = 'turnos-centro-social-' . wp_date( 'Y-m-d' ) . '.csv';
+	// **La capacidad primero** (shifts#67): antes se verificaba el nonce en la misma condición, así que
+	// quien no podía exportar recibía el mensaje de nonce en vez del de permisos. Es poca información, pero
+	// es gratis no darla.
+	if ( ! current_user_can( 'convoca_shifts_manage_turnos' ) ) {
+		wp_die( esc_html__( 'No tienes permisos para exportar los turnos.', 'convoca-shifts' ), '', array( 'response' => 403 ) );
+	}
 
-		$args = array(
-			'post_type'      => 'centro_turno',
-			'posts_per_page' => -1,
-			'post_status'    => 'publish',
-			'orderby'        => 'date',
-			'order'          => 'DESC',
+	check_admin_referer( 'convoca_shifts_exportar_csv_action' );
+
+	// La exportación lleva nombre y correo de todos los voluntarios y las notas internas: queda registrada
+	// (shifts#67). Sin esto, sacar la lista de personas del sitio no dejaba rastro en ninguna parte.
+	if ( function_exists( 'Convoca\Shifts\convoca_shifts_log_activity' ) ) {
+		convoca_shifts_log_activity(
+			get_current_user_id(),
+			0,
+			'exportacion_csv',
+			array( 'que' => 'turnos' )
 		);
+	}
 
-		$turnos = get_posts( $args );
+	$filename = 'turnos-centro-social-' . wp_date( 'Y-m-d' ) . '.csv';
+
+	// Por lotes, no todo de golpe (shifts#67): con `-1` la consulta traía todos los turnos a memoria y
+	// luego resolvía las metas de cada fila una a una.
+	$args = array(
+		'post_type'      => 'centro_turno',
+		'posts_per_page' => 200,
+		'post_status'    => 'publish',
+		'orderby'        => 'date',
+		'order'          => 'DESC',
+		'fields'         => 'ids',
+		'no_found_rows'  => true,
+	);
+
+	$turnos = get_posts( $args );
 
 		// La ceremonia del CSV vive en el núcleo: cabeceras, BOM, separador y escapado por celda en un
 		// solo flujo. Aquí salía con el separador por omisión de PHP (`,`), que Excel en español no
@@ -902,43 +927,59 @@ function convoca_shifts_exportar_csv_turnos(): void {
 		\Convoca\Core\Utils::stream_csv(
 			$filename,
 			array( 'ID', 'Título', 'Fecha Inicio', 'Fecha Fin', 'Estado', 'Responsable', 'Necesita Apoyo', 'Asistencia', 'Notas' ),
-			( static function () use ( $turnos ) {
-				foreach ( $turnos as $turno ) {
-					$estado         = get_post_meta( $turno->ID, '_estado', true );
-					$hora_fin       = get_post_meta( $turno->ID, '_hora_fin', true );
-					$id_responsable = get_post_meta( $turno->ID, '_id_responsable', true );
-					$necesita_apoyo = get_post_meta( $turno->ID, '_necesita_apoyo', true ) ? 'Sí' : 'No';
-					$notas          = get_post_meta( $turno->ID, '_notas', true );
+			( static function () use ( $args ) {
+				$pagina = 1;
 
-					$responsable_nombre = 'Nadie';
-					if ( $id_responsable ) {
-						$user = get_userdata( $id_responsable );
-						if ( $user ) {
-							$responsable_nombre = $user->display_name . ' (' . $user->user_email . ')';
+				do {
+					$lote = get_posts( array_merge( $args, array( 'paged' => $pagina ) ) );
+
+					if ( array() === $lote ) {
+						break;
+					}
+
+					// Una consulta para las metas del lote, no una por meta y fila.
+					\update_meta_cache( 'post', $lote );
+
+					foreach ( $lote as $turno_id ) {
+						$turno          = get_post( (int) $turno_id );
+						$estado         = get_post_meta( (int) $turno_id, '_estado', true );
+						$hora_fin       = get_post_meta( (int) $turno_id, '_hora_fin', true );
+						$id_responsable = (int) get_post_meta( (int) $turno_id, '_id_responsable', true );
+						$necesita_apoyo = get_post_meta( (int) $turno_id, '_necesita_apoyo', true ) ? 'Sí' : 'No';
+						$notas          = get_post_meta( (int) $turno_id, '_notas', true );
+
+						$responsable_nombre = 'Nadie';
+						if ( $id_responsable > 0 ) {
+							$user = get_userdata( $id_responsable );
+							if ( $user ) {
+								$responsable_nombre = $user->display_name . ' (' . $user->user_email . ')';
+							}
 						}
-					}
-					$estado_real = get_post_meta( $turno->ID, '_estado_real', true );
-					if ( ! $estado_real ) {
-						$estado_real = 'pendiente';
+
+						$estado_real = get_post_meta( (int) $turno_id, '_estado_real', true );
+						if ( ! $estado_real ) {
+							$estado_real = 'pendiente';
+						}
+
+						yield array(
+							(int) $turno_id,
+							$turno ? $turno->post_title : '',
+							$turno ? get_the_date( 'Y-m-d H:i', $turno ) : '',
+							$hora_fin,
+							$estado,
+							$responsable_nombre,
+							$necesita_apoyo,
+							$estado_real,
+							$notas,
+						);
 					}
 
-					yield array(
-						$turno->ID,
-						$turno->post_title,
-						get_the_date( 'Y-m-d H:i', $turno ),
-						$hora_fin,
-						$estado,
-						$responsable_nombre,
-						$necesita_apoyo,
-						$estado_real,
-						$notas,
-					);
-				}
+					++$pagina;
+				} while ( count( $lote ) === (int) $args['posts_per_page'] );
 			} )()
 		);
 
-		exit;
-	}
+	exit;
 }
 
 // --- Generador de turnos ---.

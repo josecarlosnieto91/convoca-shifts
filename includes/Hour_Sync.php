@@ -33,19 +33,27 @@ class Hour_Sync {
 	 * Synchronizes shift hours to the volunteer's global hour pool.
 	 * Called when a shift's attendance status changes.
 	 *
-	 * @param int    $post_id Shift (turno) ID.
-	 * @param int    $user_id Responsible user ID.
-	 * @param string $status New status ('realizado', 'no_asistio', 'pendiente').
+	 * **Sin transacción propia por defecto cuando la abre otro** (shifts#58): antes hacía
+	 * `START TRANSACTION`, que en MySQL **confirma** la del llamador, y luego su `COMMIT`. El
+	 * `ROLLBACK` de fuera no deshacía nada: si esta función fallaba, `_estado_real` se quedaba en
+	 * `realizado` sin horas y sin aviso. El que abre la transacción es el que la cierra; aquí solo se
+	 * pide prestada.
+	 *
+	 * @param int    $post_id        Shift (turno) ID.
+	 * @param int    $user_id        Responsible user ID.
+	 * @param string $status         New status ('realizado', 'no_asistio', 'pendiente').
+	 * @param bool   $en_transaccion El llamador ya tiene una transacción abierta.
+	 * @return bool Cierto si las horas quedaron aplicadas (o no había nada que hacer).
 	 */
-	public static function sync_hours_to_volunteer_global( int $post_id, int $user_id, string $status ): void {
+	public static function sync_hours_to_volunteer_global( int $post_id, int $user_id, string $status, bool $en_transaccion = false ): bool {
 		global $wpdb;
 		if ( $user_id <= 0 ) {
-			return;
+			return true;
 		}
 
 		$user = get_userdata( $user_id );
 		if ( ! $user ) {
-			return;
+			return true;
 		}
 
 		// Quién acredita horas lo dice la puerta del libro, no un rol leído desde aquí: Shifts no administra
@@ -59,12 +67,12 @@ class Hour_Sync {
 		// `justificada` o `cancelada_aviso` tiene que poder retirar las horas ya acreditadas
 		// (shifts#57).
 		if ( 'realizado' === $status && ! \Convoca\Core\Hour_Ledger::puede_acreditar_horas( $user_id ) ) {
-			return;
+			return false;
 		}
 
 		$post = get_post( $post_id );
 		if ( ! $post || $post->post_type !== 'centro_turno' ) {
-			return;
+			return true;
 		}
 
 		$should_log     = false;
@@ -73,7 +81,9 @@ class Hour_Sync {
 		$diff_hours     = 0;
 		$log_entry_data = null;
 
-		$wpdb->query( 'START TRANSACTION' );
+		if ( ! $en_transaccion ) {
+			$wpdb->query( 'START TRANSACTION' );
+		}
 
 		try {
 			// Lock the shift post to ensure atomic processing of this shift's hours.
@@ -119,7 +129,9 @@ class Hour_Sync {
 				$diff_hours    = -$horas_contabilizadas;
 			}
 
-			$wpdb->query( 'COMMIT' );
+			if ( ! $en_transaccion ) {
+				$wpdb->query( 'COMMIT' );
+			}
 
 			// Acreditación fuera de la transacción: un único registro por turno, que se
 			// reactiva si el turno se vuelve a marcar como realizado.
@@ -153,9 +165,19 @@ class Hour_Sync {
 				\Convoca\Core\Utils::do_action( 'convoca_after_horas_voluntario_actualizadas', 'convoca_horas_voluntario_actualizadas', $user_id, $diff_hours );
 			}
 		} catch ( \Throwable $e ) {
-			$wpdb->query( 'ROLLBACK' );
 			\Convoca\Core\Logger::error( 'Error en sincronización de horas: ' . $e->getMessage(), 'Turnos/Sync', $post_id );
+
+			if ( ! $en_transaccion ) {
+				$wpdb->query( 'ROLLBACK' );
+				return false;
+			}
+
+			// La transacción es de quien llama: se le devuelve el error para que deshaga él. Tragárselo
+			// aquí dejaba el turno marcado como realizado y sin horas.
+			throw $e;
 		}
+
+		return true;
 	}
 
 	/**
@@ -187,12 +209,34 @@ class Hour_Sync {
 
 		// Primero se le quitan las horas a quien ya no hizo el turno; si se acreditara al nuevo antes, el
 		// marcador seguiría puesto y no cobraría nada.
-		if ( $habia_horas && $responsable_anterior > 0 && ( $cambio_responsable || $deja_de_realizado ) ) {
-			self::sync_hours_to_volunteer_global( $post_id, $responsable_anterior, 'pendiente' );
+		// Las dos operaciones en **una** transacción (shifts#58): quitar al anterior y acreditar al nuevo
+		// tienen que ir juntas o no ir. Antes cada una abría la suya, así que un fallo en la segunda dejaba
+		// las horas quitadas al anterior y sin poner al nuevo.
+		$quitar    = $habia_horas && $responsable_anterior > 0 && ( $cambio_responsable || $deja_de_realizado );
+		$acreditar = 'realizado' === $nuevo_estado && $nuevo_responsable > 0;
+
+		// Sin nada que tocar no se abre transacción: el guardado normal de un turno no debe pagar una
+		// ida y vuelta al servidor por un cambio que no toca el libro.
+		if ( ! $quitar && ! $acreditar ) {
+			return;
 		}
 
-		if ( 'realizado' === $nuevo_estado && $nuevo_responsable > 0 ) {
-			self::sync_hours_to_volunteer_global( $post_id, $nuevo_responsable, 'realizado' );
+		global $wpdb;
+		$wpdb->query( 'START TRANSACTION' );
+
+		try {
+			if ( $quitar ) {
+				self::sync_hours_to_volunteer_global( $post_id, $responsable_anterior, 'pendiente', true );
+			}
+
+			if ( $acreditar ) {
+				self::sync_hours_to_volunteer_global( $post_id, $nuevo_responsable, 'realizado', true );
+			}
+
+			$wpdb->query( 'COMMIT' );
+		} catch ( \Throwable $e ) {
+			$wpdb->query( 'ROLLBACK' );
+			\Convoca\Core\Logger::error( 'Error al cambiar la asistencia: ' . $e->getMessage(), 'Turnos/Sync', $post_id );
 		}
 	}
 
