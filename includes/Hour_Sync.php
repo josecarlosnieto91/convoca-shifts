@@ -90,42 +90,23 @@ class Hour_Sync {
 			// If newly marked as 'realizado' and NOT yet counted.
 			if ( $status === 'realizado' && $horas_contabilizadas <= 0 ) {
 
-				$fecha_inicio = get_post_meta( $post_id, '_fecha_inicio', true );
-				$hora_fin     = get_post_meta( $post_id, '_hora_fin', true );
+				// Una sola regla para todo el plugin (shifts#69): la duración la calcula
+				// `convoca_shifts_duracion_horas()`, no cada pantalla por su cuenta.
+				$hours = convoca_shifts_duracion_horas( (int) $post_id );
 
-				if ( $fecha_inicio && $hora_fin ) {
-					$start_timestamp = strtotime( $fecha_inicio );
-					$fecha_date      = wp_date( 'Y-m-d', $start_timestamp );
-					$end_timestamp   = strtotime( $fecha_date . ' ' . $hora_fin . ':00' );
+				if ( $hours > 0 ) {
+					self::update_global_hours_locked( $user_id, $hours );
+					update_post_meta( $post_id, '_convoca_shifts_horas_contabilizadas', $hours );
 
-					// Un turno que cruza la medianoche (22:00-02:00) acaba al día siguiente. Sin
-					// esto, el fin quedaba antes del inicio y no se acreditaba nada, sin aviso
-					// (shifts#59). Es la misma regla que `Ical::fin_de()`.
-					if ( $end_timestamp && $end_timestamp <= $start_timestamp ) {
-						$end_timestamp = strtotime( $fecha_date . ' ' . $hora_fin . ':00 +1 day' );
-					}
-				} else {
-					$start_timestamp = $fecha_inicio ? strtotime( $fecha_inicio ) : strtotime( $post->post_date );
-					$end_timestamp   = $hora_fin ? strtotime( $hora_fin ) : 0;
-				}
+					// Prepare log entry data (will be created after commit).
+					$log_entry_data = array(
+						'post_id' => $post_id,
+						'user_id' => $user_id,
+						'hours'   => $hours,
+					);
 
-				if ( $start_timestamp && $end_timestamp && $end_timestamp > $start_timestamp ) {
-					$hours = round( ( $end_timestamp - $start_timestamp ) / 3600, 2 );
-
-					if ( $hours > 0 ) {
-						self::update_global_hours_locked( $user_id, $hours );
-						update_post_meta( $post_id, '_convoca_shifts_horas_contabilizadas', $hours );
-
-						// Prepare log entry data (will be created after commit).
-						$log_entry_data = array(
-							'post_id' => $post_id,
-							'user_id' => $user_id,
-							'hours'   => $hours,
-						);
-
-						$should_hook = true;
-						$diff_hours  = $hours;
-					}
+					$should_hook = true;
+					$diff_hours  = $hours;
 				}
 			}
 			// If it was already counted but status changed to something else, we should subtract the hours.

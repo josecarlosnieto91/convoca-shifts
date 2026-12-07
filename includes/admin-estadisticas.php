@@ -261,23 +261,24 @@ function convoca_shifts_preload_voluntario_stats(): array {
 		);
 	}
 
-	// Hours calculation (requires _hora_fin join) in a second aggregated query.
+	// Las horas salen del **libro**, no de un cálculo propio (shifts#69). Antes se hacía
+	// `TIMESTAMPDIFF` con `INTERVAL 2 HOUR` de reserva cuando faltaba la hora de fin: una cifra
+	// inventada, y sin regla de medianoche. La meta `_convoca_shifts_horas_contabilizadas` es la que
+	// escribe la acreditación, así que sumarla es sumar lo que de verdad consta.
 	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders generados, no datos.
 	$hour_results = $wpdb->get_results(
 		$wpdb->prepare(
 			"
         SELECT
             pm_resp.meta_value AS user_id,
-            TIMESTAMPDIFF(SECOND, pm_fecha.meta_value,
-                COALESCE(CONCAT(DATE(pm_fecha.meta_value), ' ', pm_fin.meta_value, ':00'), DATE_ADD(pm_fecha.meta_value, INTERVAL 2 HOUR))
-            ) AS total_seconds
+            SUM( CAST( pm_horas.meta_value AS DECIMAL(10,2) ) ) AS total_horas
         FROM {$wpdb->posts} p
         JOIN {$wpdb->postmeta} pm_resp ON p.ID = pm_resp.post_id AND pm_resp.meta_key = '_id_responsable'
         JOIN {$wpdb->postmeta} pm_real ON p.ID = pm_real.post_id AND pm_real.meta_key = '_estado_real'
-        LEFT JOIN {$wpdb->postmeta} pm_fecha ON p.ID = pm_fecha.post_id AND pm_fecha.meta_key = '_fecha_inicio'
-        LEFT JOIN {$wpdb->postmeta} pm_fin ON p.ID = pm_fin.post_id AND pm_fin.meta_key = '_hora_fin'
+        JOIN {$wpdb->postmeta} pm_horas ON p.ID = pm_horas.post_id AND pm_horas.meta_key = '_convoca_shifts_horas_contabilizadas'
         WHERE p.post_type = 'centro_turno' AND p.post_status IN ( {$estados_sql} )
           AND pm_real.meta_value = 'realizado'
+        GROUP BY pm_resp.meta_value
     ",
 			Admin_Turnos_List::ESTADOS_LISTADOS
 		)
@@ -285,10 +286,9 @@ function convoca_shifts_preload_voluntario_stats(): array {
 
 	if ( $hour_results ) {
 		foreach ( $hour_results as $row ) {
-			$uid  = (int) $row->user_id;
-			$secs = max( 0, (int) $row->total_seconds );
+			$uid = (int) $row->user_id;
 			if ( isset( $stats[ $uid ] ) ) {
-				$stats[ $uid ]['total_horas'] += round( $secs / 3600, 1 );
+				$stats[ $uid ]['total_horas'] = round( (float) $row->total_horas, 1 );
 			}
 		}
 	}

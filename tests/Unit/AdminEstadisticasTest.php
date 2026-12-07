@@ -291,7 +291,7 @@ final class AdminEstadisticasTest extends TestCase {
 	 */
 	public function test_las_estadisticas_se_agregan_de_una_vez(): void {
 		$GLOBALS['_sh_db']['por_sql'] = array(
-			'TIMESTAMPDIFF' => array(),
+			'horas_contabilizadas' => array(),
 			'postmeta'      => array(
 				(object) array(
 					'user_id'           => '9',
@@ -316,15 +316,13 @@ final class AdminEstadisticasTest extends TestCase {
 	 * Las horas se suman de la segunda consulta, redondeadas a un decimal.
 	 */
 	public function test_las_horas_se_acumulan(): void {
+		// Las horas salen del libro (`_convoca_shifts_horas_contabilizadas`), no de un cálculo propio:
+		// una fila por persona, ya sumada (shifts#69).
 		$GLOBALS['_sh_db']['por_sql'] = array(
-			'TIMESTAMPDIFF' => array(
+			'horas_contabilizadas' => array(
 				(object) array(
-					'user_id'       => '9',
-					'total_seconds' => '5400',
-				),
-				(object) array(
-					'user_id'       => '9',
-					'total_seconds' => '1800',
+					'user_id'     => '9',
+					'total_horas' => '2.00',
 				),
 			),
 			'postmeta'      => array(
@@ -340,7 +338,7 @@ final class AdminEstadisticasTest extends TestCase {
 
 		$stats = \Convoca\Shifts\convoca_shifts_preload_voluntario_stats();
 
-		$this->assertSame( 2.0, $stats[9]['total_horas'], '1,5 h + 0,5 h = 2 h' );
+		$this->assertSame( 2.0, $stats[9]['total_horas'], '1,5 h + 0,5 h del libro = 2 h' );
 	}
 
 	/**
@@ -360,7 +358,7 @@ final class AdminEstadisticasTest extends TestCase {
 	 * resultado—, así que se cubre la línea y se deja dicho.
 	 */
 	public function test_si_la_consulta_falla_el_resumen_es_vacio(): void {
-		$GLOBALS['_sh_db']['por_sql'] = array( 'TIMESTAMPDIFF' => false );
+		$GLOBALS['_sh_db']['por_sql'] = array( 'horas_contabilizadas' => false );
 
 		$this->assertSame( array(), \Convoca\Shifts\convoca_shifts_preload_voluntario_stats() );
 	}
@@ -488,12 +486,13 @@ final class AdminEstadisticasTest extends TestCase {
 	 * @param string $ultimo     Último turno.
 	 */
 	private function estadisticas( int $uid, int $total, int $hechos, int $faltas, float $horas, string $ultimo ): void {
-		// La segunda consulta (horas) se distingue por su función de fecha: si no, recibe la primera.
+		// La segunda consulta (horas) se distingue por leer el libro de horas contabilizadas: si no,
+		// recibe la primera (shifts#69).
 		$GLOBALS['_sh_db']['por_sql'] = array(
-			'TIMESTAMPDIFF' => array(
+			'horas_contabilizadas' => array(
 				(object) array(
-					'user_id'       => (string) $uid,
-					'total_seconds' => (string) ( $horas * 3600 ),
+					'user_id'     => (string) $uid,
+					'total_horas' => (string) $horas,
 				),
 			),
 		);

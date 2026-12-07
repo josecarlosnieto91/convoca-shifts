@@ -150,16 +150,9 @@ class Admin_Auditoria_Horas {
 
 		$total_turnos = 0;
 		foreach ( $turnos as $t ) {
-			$fecha_inicio = get_post_meta( $t->ID, '_fecha_inicio', true );
-			$hora_fin     = get_post_meta( $t->ID, '_hora_fin', true );
-			if ( $fecha_inicio && $hora_fin ) {
-				$start_ts   = strtotime( $fecha_inicio );
-				$fecha_date = wp_date( 'Y-m-d', $start_ts );
-				$end_ts     = strtotime( $fecha_date . ' ' . $hora_fin . ':00' );
-				if ( $end_ts > $start_ts ) {
-					$total_turnos += round( ( $end_ts - $start_ts ) / 3600, 2 );
-				}
-			}
+			// La misma regla que acredita y que pinta (shifts#69): antes esta pantalla tenía la suya,
+			// sin cruce de medianoche, y el total no cuadraba con el libro.
+			$total_turnos += convoca_shifts_duracion_horas( (int) $t->ID );
 		}
 
 		// Libro vacío + turnos realizados = sitio anterior al libro: se respeta el cálculo antiguo en

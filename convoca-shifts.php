@@ -64,6 +64,7 @@ require_once CONVOCA_SHIFTS_DIR . 'includes/ical.php';
 require_once CONVOCA_SHIFTS_DIR . 'includes/privacidad-registro.php';
 require_once CONVOCA_SHIFTS_DIR . 'includes/importador.php';
 require_once CONVOCA_SHIFTS_DIR . 'includes/horario.php';
+require_once CONVOCA_SHIFTS_DIR . 'includes/duracion.php';
 require_once CONVOCA_SHIFTS_DIR . 'includes/semana-tipo.php';
 require_once CONVOCA_SHIFTS_DIR . 'includes/class-personas-asignables.php';
 require_once CONVOCA_SHIFTS_DIR . 'includes/cpt-turno.php';
