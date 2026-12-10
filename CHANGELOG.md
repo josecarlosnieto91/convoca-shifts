@@ -1,3 +1,20 @@
+## [2.5.64] — 2026-12-11
+
+### Corregido
+
+- **El menú Turnos ya no da 403 al administrador** (shifts#91). `edit_post`, `read_post` y
+  `delete_post` estaban mapeadas a `convoca_shifts_manage_turnos`, y WordPress mete ese valor en
+  `$post_type_meta_caps`: cualquier comprobación de esa capacidad **sin id de entrada** —el menú, el
+  listado— caía en la rama de `map_meta_cap()` que devuelve `do_not_allow`, y ni el administrador
+  pasaba. Ahora las tres primitivas llevan nombre propio (`convoca_edit_turno`, `convoca_read_turno`,
+  `convoca_delete_turno`) y `convoca_shifts_bridge_meta_caps()` las resuelve contra
+  `convoca_shifts_manage_turnos` cuando hay una entrada delante. Las globales siguen como estaban.
+
+### Pruebas
+
+- `CapacidadesDelTurnoTest`: las tres primitivas con nombre propio, ninguna apuntando a la global, y el
+  puente enganchado a `map_meta_cap`. `TurnoRegistroTest` actualizado al registro nuevo.
+
 ## [2.5.63] — 2026-12-07
 
 ### Rendimiento

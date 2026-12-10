@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Shifts
  * Plugin URI:        https://getconvoca.app
  * Description:       Volunteer shift management for community centers.
- * Version: 2.5.63
+ * Version: 2.5.64
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -44,6 +44,19 @@ if ( ! defined( 'CONVOCA_SHIFTS_VERSION' ) ) {
 	$convoca_shifts_header = get_file_data( __FILE__, array( 'Version' => 'Version' ), 'plugin' );
 	define( 'CONVOCA_SHIFTS_VERSION', ! empty( $convoca_shifts_header['Version'] ) ? $convoca_shifts_header['Version'] : '2.5.23' );
 }
+// Capacidades POR ENTRADA del CPT de turnos. Van con nombre propio porque WordPress las mete en
+// `$post_type_meta_caps`, y una capacidad global metida ahí devuelve `do_not_allow` en cualquier
+// comprobación sin id de entrada (el menú, el listado): el administrador recibía 403 (shifts#91).
+if ( ! defined( 'CONVOCA_SHIFTS_CAP_EDIT_TURNO' ) ) {
+	define( 'CONVOCA_SHIFTS_CAP_EDIT_TURNO', 'convoca_edit_turno' );
+}
+if ( ! defined( 'CONVOCA_SHIFTS_CAP_READ_TURNO' ) ) {
+	define( 'CONVOCA_SHIFTS_CAP_READ_TURNO', 'convoca_read_turno' );
+}
+if ( ! defined( 'CONVOCA_SHIFTS_CAP_DELETE_TURNO' ) ) {
+	define( 'CONVOCA_SHIFTS_CAP_DELETE_TURNO', 'convoca_delete_turno' );
+}
+
 if ( ! defined( 'CONVOCA_SHIFTS_DB_VERSION' ) ) {
 	// Version de la BASE DE DATOS: el fingerprint que Convoca_Shifts_Upgrade_Manager compara contra la
 	// opcion guardada para decidir que migraciones corren. Va SEPARADA de la del plugin porque no

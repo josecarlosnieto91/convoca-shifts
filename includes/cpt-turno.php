@@ -243,12 +243,19 @@ function convoca_shifts_register_cpt_centro_turno() {
 		// Capacidades propias, mapeadas a la del plugin: con `post`, los roles nativos (editor,
 		// autor) podían editar turnos aunque no tuvieran `convoca_shifts_manage_turnos`
 		// (shifts#66).
+		//
+		// CUIDADO con las tres primitivas POR ENTRADA: WordPress mete en `$post_type_meta_caps` el
+		// valor de `edit_post`/`read_post`/`delete_post` de cada tipo registrado, y desde ahí
+		// cualquier `current_user_can()` de esa capacidad **sin id de entrada** —el menú, el
+		// listado— cae en la rama de `map_meta_cap()` que devuelve `do_not_allow`: el administrador
+		// recibía 403 en Turnos (shifts#91). Van con nombre propio y `convoca_shifts_bridge_meta_caps`
+		// las traduce a la puerta real cuando hay una entrada delante.
 		'capability_type'     => array( 'centro_turno', 'centro_turnos' ),
 		'map_meta_cap'        => true,
 		'capabilities'        => array(
-			'edit_post'              => 'convoca_shifts_manage_turnos',
-			'read_post'              => 'convoca_shifts_manage_turnos',
-			'delete_post'            => 'convoca_shifts_manage_turnos',
+			'edit_post'              => CONVOCA_SHIFTS_CAP_EDIT_TURNO,
+			'read_post'              => CONVOCA_SHIFTS_CAP_READ_TURNO,
+			'delete_post'            => CONVOCA_SHIFTS_CAP_DELETE_TURNO,
 			'edit_posts'             => 'convoca_shifts_manage_turnos',
 			'edit_others_posts'      => 'convoca_shifts_manage_turnos',
 			'edit_published_posts'   => 'convoca_shifts_manage_turnos',
@@ -415,6 +422,31 @@ function convoca_shifts_register_cpt_centro_turno() {
 		)
 	);
 }
+/**
+ * Traduce las capacidades POR ENTRADA del turno a la puerta real del plugin.
+ *
+ * `edit_post`, `read_post` y `delete_post` no pueden ser una capacidad global (ver el comentario en
+ * el registro del CPT): WordPress las mete en `$post_type_meta_caps` y cualquier comprobación sin id
+ * de entrada devuelve `do_not_allow`. Aquí, con la entrada delante, se resuelven contra
+ * `convoca_shifts_manage_turnos`, que es la que llevan los roles.
+ *
+ * @param array<int,string> $caps    Capacidades primitivas que WordPress va a exigir.
+ * @param string            $cap     Capacidad que se está comprobando.
+ * @param int               $user_id Usuario.
+ * @param array<int,mixed>  $args    Argumentos (el id de la entrada, si lo hay).
+ * @return array<int,string>
+ */
+function convoca_shifts_bridge_meta_caps( $caps, $cap, $user_id, $args ) {
+	unset( $user_id, $args );
+
+	if ( in_array( $cap, array( CONVOCA_SHIFTS_CAP_EDIT_TURNO, CONVOCA_SHIFTS_CAP_READ_TURNO, CONVOCA_SHIFTS_CAP_DELETE_TURNO ), true ) ) {
+		return array( 'convoca_shifts_manage_turnos' );
+	}
+
+	return $caps;
+}
+add_filter( 'map_meta_cap', 'Convoca\Shifts\convoca_shifts_bridge_meta_caps', 10, 4 );
+
 add_action( 'init', 'Convoca\Shifts\convoca_shifts_register_cpt_centro_turno' );
 
 // Add metabox for UI configuration of Necesita Apoyo.

@@ -75,9 +75,13 @@ final class TurnoRegistroTest extends TestCase {
 
 		$this->assertIsArray( $tipo['capability_type'] );
 		$this->assertTrue( $tipo['map_meta_cap'] );
-		$this->assertSame( 'convoca_shifts_manage_turnos', $tipo['capabilities']['edit_post'] ?? null );
+		// Las PER ENTRADA llevan nombre propio: mapearlas a la global deja la global en
+		// `$post_type_meta_caps` y el menú devuelve 403 al administrador (shifts#91).
+		$this->assertSame( 'convoca_edit_turno', $tipo['capabilities']['edit_post'] ?? null );
+		$this->assertSame( 'convoca_read_turno', $tipo['capabilities']['read_post'] ?? null );
+		$this->assertSame( 'convoca_delete_turno', $tipo['capabilities']['delete_post'] ?? null );
 		$this->assertSame( 'convoca_shifts_manage_turnos', $tipo['capabilities']['edit_posts'] ?? null );
-		$this->assertSame( 'convoca_shifts_manage_turnos', $tipo['capabilities']['delete_post'] ?? null );
+		$this->assertSame( 'convoca_shifts_manage_turnos', $tipo['capabilities']['delete_posts'] ?? null );
 	}
 
 	/**
