@@ -20,12 +20,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       - name: PHPCS
         run: vendor/bin/phpcs --standard=.phpcs.xml.dist
@@ -39,12 +39,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       - name: PHPStan
         run: vendor/bin/phpstan analyse --configuration=phpstan.neon.dist --memory-limit=4G
@@ -69,13 +69,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ matrix.php }}-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ matrix.php }}-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-${{ matrix.php }}-
             ${{ runner.os }}-composer-
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       # El núcleo es una dependencia REAL de este plugin (Logger, Utils, Mailer,
       # Hour_Ledger, y desde 2.5.39 Admin\Diagnostico). En CI no está al lado: se trae
@@ -136,12 +136,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       - name: Build clean plugin dir (as published)
         # Replica el paquete de distribución: excluye tooling dev (.distignore)
@@ -251,7 +251,7 @@ jobs:
           wp --version
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       - name: Montar el entorno de WordPress
         env:

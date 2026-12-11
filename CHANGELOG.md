@@ -1,3 +1,10 @@
+## [2.5.66] — 2026-12-12
+
+### Cambiado
+
+- **Vendor por el lock en el CI**
+- PHPStan medía otros stubs: cache por composer.json e instalación highest. Va por lock y locked, como en assistant.
+
 ## [2.5.65] — 2026-12-12
 
 ### Cambiado
