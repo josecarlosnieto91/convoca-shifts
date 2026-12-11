@@ -1,3 +1,10 @@
+## [2.5.65] — 2026-12-12
+
+### Cambiado
+
+- **Crear turnos se comprueba con la capacidad del modulo**
+- core#148: el guardia pedia edit_posts, primitiva que el monitor ya no tiene.
+
 ## [2.5.64] — 2026-12-12
 
 ### Cambiado
