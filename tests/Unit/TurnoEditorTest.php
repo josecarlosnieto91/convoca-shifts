@@ -234,7 +234,7 @@ final class TurnoEditorTest extends TestCase {
 		// Crear sin poder crear entradas.
 		$_POST['post_id'] = 0;
 		unset( $GLOBALS['_test_caps']['edit_post'] );
-		$GLOBALS['_test_caps']['edit_posts'] = false;
+		$GLOBALS['_test_caps']['convoca_shifts_manage_turnos'] = false;
 
 		$this->expectException( RuntimeException::class );
 
@@ -249,7 +249,7 @@ final class TurnoEditorTest extends TestCase {
 		$_POST['post_id']                    = 0;
 		$_POST['convoca_shifts_fecha']       = '2026-10-26';
 		$_POST['convoca_shifts_hora_ini']    = '10:00';
-		$GLOBALS['_test_caps']['edit_posts'] = true;
+		$GLOBALS['_test_caps']['convoca_shifts_manage_turnos'] = true;
 		$GLOBALS['_sh_insert_error']         = true;
 
 		$this->expectException( RuntimeException::class );

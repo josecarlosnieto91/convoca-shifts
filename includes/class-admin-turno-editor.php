@@ -316,7 +316,8 @@ class Convoca_Shifts_Admin_Turno_Editor {
 
 		if ( $is_edit && ! current_user_can( 'edit_post', $post_id ) ) {
 			wp_die( esc_html__( 'No tienes permisos para editar este turno.', 'convoca-shifts' ) );
-		} elseif ( ! $is_edit && ! current_user_can( 'edit_posts' ) ) {
+		} elseif ( ! $is_edit && ! current_user_can( 'convoca_shifts_manage_turnos' ) ) {
+			// La primitiva `edit_posts` ya no la tiene el monitor (core#148): la puerta es la del módulo.
 			wp_die( esc_html__( 'No tienes permisos para crear turnos.', 'convoca-shifts' ) );
 		}
 
