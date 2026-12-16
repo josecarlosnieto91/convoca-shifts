@@ -37,7 +37,7 @@ jobs:
       # cobertura revienta con class.notFound. El CI normal ya lo trae; aquí faltaba.
       - name: Traer el nucleo (dependencia real)
         run: |
-          git clone --depth 1 https://github.com/josecarlosnieto91/convoca-core.git ../convoca-core
+          git clone --depth 1 https://bionas.tail765684.ts.net:3001/josecnr91/convoca-core.git ../convoca-core
           ( cd ../convoca-core && composer install --no-dev --no-interaction --ignore-platform-req=ext-iconv --optimize-autoloader )
 
       - name: Tests unitarios con cobertura
