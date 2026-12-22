@@ -5,7 +5,7 @@ Gestión de turnos de voluntariado para organizaciones y centros.
 ## Requirements
 
 - WordPress 6.4+
-- PHP 8.1+
+- PHP 8.2+
 - convoca-core activo
 - convoca-members (recomendado)
 
@@ -33,11 +33,11 @@ La documentación completa (manual de usuario, API REST, hooks, instalación) vi
 
 ## Dependencies
 
-convoca-core (obligatorio), convoca-members (recomendado), WordPress 6.4+, PHP 8.1+
+convoca-core (obligatorio), convoca-members (recomendado), WordPress 6.4+, PHP 8.2+
 
 ## Version
 
-2.5.2
+2.5.66
 
 ## Changelog
 
