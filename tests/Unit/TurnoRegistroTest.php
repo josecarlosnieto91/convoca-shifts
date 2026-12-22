@@ -150,6 +150,41 @@ final class TurnoRegistroTest extends TestCase {
 	}
 
 	/**
+	 * H-036: la asistencia y el responsable no se escriben por la API nativa de WordPress.
+	 *
+	 * `PUT /wp/v2/centro_turno` con `_estado_real`/`_id_responsable` cambiaba la asistencia y
+	 * la persona sin pasar por `Hour_Sync`: ni acreditaba ni revocaba horas, y admitía ids que
+	 * no están en Personas_Asignables. Esas dos metas quedan fuera de REST; se editan por el
+	 * editor, la edición rápida o las acciones en bloque, que sí pasan por la puerta del libro.
+	 */
+	public function test_la_asistencia_y_el_responsable_no_se_escriben_por_rest(): void {
+		foreach ( array( '_estado_real', '_id_responsable' ) as $clave ) {
+			$this->assertArrayHasKey( $clave, $GLOBALS['_sh_metas'], "falta la meta {$clave}" );
+			$this->assertFalse(
+				(bool) ( $GLOBALS['_sh_metas'][ $clave ]['args']['show_in_rest'] ?? false ),
+				"{$clave} no puede viajar por /wp/v2/centro_turno"
+			);
+		}
+	}
+
+	/**
+	 * H-036: aunque se intente escribir la meta por REST con permiso de gestión, se deniega.
+	 */
+	public function test_la_autorizacion_deniega_escritura_directa_de_asistencia_y_responsable(): void {
+		$GLOBALS['_test_caps']['convoca_shifts_manage_turnos'] = true;
+
+		foreach ( array( '_estado_real', '_id_responsable' ) as $clave ) {
+			$autoriza = $GLOBALS['_sh_metas'][ $clave ]['args']['auth_callback'] ?? null;
+
+			$this->assertIsCallable( $autoriza );
+			$this->assertFalse(
+				(bool) $autoriza( true, $clave, 1, 7, 'edit_post_meta', array( 'edit_post_meta' ) ),
+				"{$clave} no se escribe por REST aunque la persona gestione turnos"
+			);
+		}
+	}
+
+	/**
 	 * El enganche de la meta de actividad queda puesto en los dos sentidos (crear y editar).
 	 */
 	public function test_la_meta_de_actividad_se_guarda_en_creacion_y_edicion(): void {

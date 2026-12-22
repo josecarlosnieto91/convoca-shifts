@@ -2,9 +2,9 @@
 Contributors: josecarlosnietoramos
 Tags: shifts, volunteering, calendar, scheduling, check-in
 Requires at least: 6.4
-Tested up to: 7.2
+Tested up to: 7.1.3
 Requires PHP: 8.2
-Stable tag: 2.5.66
+Stable tag: 2.5.67
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,11 +23,6 @@ Manage volunteer shifts with a visual calendar (FullCalendar), quick creation, w
 * `[convoca_proximos_turnos]` shortcode for the next shifts list
 * `[convoca_resumen_turnos]` shortcode for the shift summary
 * `[convoca_boton_apuntarse]` shortcode for the sign-up button
-* PDF certificates for completed shifts
-
-= External Services =
-
-This plugin may contact getconvoca.app to validate PRO licenses, only when a key is entered in the admin panel.
 
 == Installation ==
 
@@ -69,10 +64,6 @@ Yes. Convoca Shifts requires Convoca Core to be active. It also integrates with 
 = Can I duplicate a week? =
 
 Yes. You can duplicate a full week of shifts with a single action.
-
-= Are certificates generated? =
-
-Yes. PDF certificates for completed shifts are generated locally with Dompdf.
 
 == Upgrade Notice ==
 

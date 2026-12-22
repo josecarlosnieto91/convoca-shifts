@@ -331,6 +331,59 @@ class Convoca_Shifts_Admin_Turno_Editor {
 		$fecha_aviso    = sanitize_text_field( $data['convoca_shifts_fecha_aviso'] ?? '' );
 		$motivo         = sanitize_textarea_field( $data['convoca_shifts_ausencia_motivo'] ?? '' );
 
+		// H-140: listas blancas, fecha y horas válidas, y horario dentro de apertura/cierre.
+		$estados_reales = array( 'pendiente', 'realizado', 'no_asistio', 'justificada', 'cancelada_aviso' );
+		$estados_turno  = array( 'abierto_disponible', 'abierto_ocupado', 'cerrado', 'cancelado' );
+
+		if ( ! in_array( $estado, $estados_turno, true ) ) {
+			$estado = 'abierto_disponible';
+		}
+		if ( ! in_array( $estado_real, $estados_reales, true ) ) {
+			$estado_real = 'pendiente';
+		}
+
+		$fecha_valida = 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $fecha );
+		if ( $fecha_valida ) {
+			$fecha_dt     = \DateTimeImmutable::createFromFormat( '!Y-m-d', $fecha );
+			$errores      = \DateTimeImmutable::getLastErrors();
+			$fecha_valida = false !== $fecha_dt
+				&& $fecha_dt->format( 'Y-m-d' ) === $fecha
+				&& ( false === $errores || ( 0 === $errores['warning_count'] && 0 === $errores['error_count'] ) );
+		}
+		if ( ! $fecha_valida ) {
+			wp_die( esc_html__( 'La fecha del turno no es válida.', 'convoca-shifts' ) );
+		}
+
+		$hora_valida = static function ( string $hora ): bool {
+			return '' === $hora || 1 === preg_match( '/^(?:[01]\d|2[0-3]):[0-5]\d$/', $hora );
+		};
+		if ( ! $hora_valida( $hora_ini ) || ! $hora_valida( $hora_fin ) ) {
+			wp_die( esc_html__( 'La hora del turno no es válida.', 'convoca-shifts' ) );
+		}
+
+		$limit_open  = Horario::apertura();
+		$limit_close = Horario::cierre();
+		if ( '' !== $hora_ini ) {
+			if ( $hora_ini < $limit_open ) {
+				$hora_ini = $limit_open;
+			}
+			if ( $hora_ini > $limit_close ) {
+				$hora_ini = $limit_close;
+			}
+		}
+		if ( '' !== $hora_fin ) {
+			if ( $hora_fin < $limit_open ) {
+				$hora_fin = $limit_open;
+			}
+			if ( $hora_fin > $limit_close ) {
+				$hora_fin = $limit_close;
+			}
+		}
+		if ( '' !== $hora_ini && '' !== $hora_fin && $hora_ini >= $hora_fin ) {
+			$hora_ini = $limit_open;
+			$hora_fin = $limit_close;
+		}
+
 		// Sin hora, «fecha . ' ' . '' . ':00'» producía «2026-10-23 :00», que no es una fecha válida:
 		// strtotime() devolvía false y el aviso salía «del  a las » (shifts#20). Se guarda una fecha
 		// completa y se anota aparte que el turno no tiene hora, para no inventarla al contarla.
@@ -382,8 +435,9 @@ class Convoca_Shifts_Admin_Turno_Editor {
 		update_post_meta( $post_id, '_convoca_ausencia_motivo', $motivo );
 
 		// El editor propio es la ruta principal (la edición nativa redirige aquí): cambiar la asistencia
-		// tiene que pasar por el libro igual que la edición rápida y las acciones en bloque.
-		if ( $is_edit && ( $estado_real !== $estado_real_anterior || $id_responsable !== $responsable_anterior ) && class_exists( '\Convoca\Shifts\Hour_Sync' ) ) {
+		// tiene que pasar por el libro igual que la edición rápida y las acciones en bloque. También al
+		// crear (H-139): registrar un turno pasado ya cumplido acredita sus horas.
+		if ( ( $estado_real !== $estado_real_anterior || $id_responsable !== $responsable_anterior ) && class_exists( '\Convoca\Shifts\Hour_Sync' ) ) {
 			\Convoca\Shifts\Hour_Sync::cambiar_asistencia( $post_id, (int) $id_responsable, (string) $estado_real, $responsable_anterior, $estado_real_anterior );
 		}
 

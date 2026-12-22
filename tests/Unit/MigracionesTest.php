@@ -157,6 +157,35 @@ class MigracionesTest extends TestCase {
 	}
 
 	/**
+	 * H-143: 2.5.2 solo renombra/borra la clave en `registro_hora`, no en cualquier postmeta.
+	 */
+	public function test_la_migracion_25_2_solo_toca_registro_hora(): void {
+		$GLOBALS['_sh_db']['get_var'] = '3';
+
+		$this->llamar( 'upgrade_to_2_5_2_member_meta_key' );
+
+		$consultas = (array) ( $GLOBALS['_sh_db']['consultas'] ?? array() );
+		$borrado   = '';
+		$renombrado = '';
+		foreach ( $consultas as $consulta ) {
+			if ( false !== strpos( (string) $consulta, 'DELETE viejo' ) ) {
+				$borrado = (string) $consulta;
+			}
+			if ( false !== strpos( (string) $consulta, "SET meta_key = '_convoca_member_id'" ) ) {
+				$renombrado = (string) $consulta;
+			}
+		}
+
+		$this->assertNotSame( '', $borrado, 'falta el borrado de duplicados' );
+		$this->assertNotSame( '', $renombrado, 'falta el renombrado' );
+		$this->assertStringContainsString( "post_type = 'registro_hora'", $borrado, 'el borrado se acota a registro_hora' );
+		$this->assertStringContainsString( "post_type = 'registro_hora'", $renombrado, 'el renombrado se acota a registro_hora' );
+
+		$logs = \Convoca\Core\Logger::get_logs();
+		$this->assertStringContainsString( 'fuera de registro_hora: 3', (string) ( $logs[0]['msg'] ?? '' ), 'se registran las filas que quedan fuera' );
+	}
+
+	/**
 	 * 1.6.3 se asegura de que la tabla de registros existe.
 	 */
 	public function test_la_migracion_1_6_3_crea_la_tabla(): void {
