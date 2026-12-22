@@ -382,8 +382,9 @@ class Convoca_Shifts_Admin_Turno_Editor {
 		update_post_meta( $post_id, '_convoca_ausencia_motivo', $motivo );
 
 		// El editor propio es la ruta principal (la edición nativa redirige aquí): cambiar la asistencia
-		// tiene que pasar por el libro igual que la edición rápida y las acciones en bloque.
-		if ( $is_edit && ( $estado_real !== $estado_real_anterior || $id_responsable !== $responsable_anterior ) && class_exists( '\Convoca\Shifts\Hour_Sync' ) ) {
+		// tiene que pasar por el libro igual que la edición rápida y las acciones en bloque. También al
+		// crear (H-139): registrar un turno pasado ya cumplido acredita sus horas.
+		if ( ( $estado_real !== $estado_real_anterior || $id_responsable !== $responsable_anterior ) && class_exists( '\Convoca\Shifts\Hour_Sync' ) ) {
 			\Convoca\Shifts\Hour_Sync::cambiar_asistencia( $post_id, (int) $id_responsable, (string) $estado_real, $responsable_anterior, $estado_real_anterior );
 		}
 
