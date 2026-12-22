@@ -270,6 +270,48 @@ final class RestApiApuntarseTest extends TestCase {
 	}
 
 	/**
+	 * H-035: no se libera un turno ya marcado como realizado.
+	 *
+	 * Si se permite, la persona conserva las horas y el marcador
+	 * `_convoca_shifts_horas_contabilizadas` sigue puesto: quien lo cubra después y lo marque
+	 * realizado no cobra. Se rechaza antes de abrir transacción.
+	 */
+	public function test_no_se_libera_un_turno_ya_realizado(): void {
+		$fecha = $this->futuro();
+		$this->turno( 7, 'abierto_disponible', $fecha );
+		$GLOBALS['_wp_stores']['post_meta'][7]['_id_responsable']                  = 1;
+		$GLOBALS['_wp_stores']['post_meta'][7]['_estado_real']                     = 'realizado';
+		$GLOBALS['_wp_stores']['post_meta'][7]['_convoca_shifts_horas_contabilizadas'] = 4;
+		$GLOBALS['_sh_db']['get_var_cola']                                         = array( '1' );
+
+		$r = $this->desapuntarse( 7 );
+
+		$this->assertInstanceOf( \WP_Error::class, $r );
+		$this->assertSame( 'turno_realizado', $r->get_error_code() );
+		$this->assertSame( 1, (int) $GLOBALS['_wp_stores']['post_meta'][7]['_id_responsable'], 'sigue asignado' );
+		$this->assertSame( 4, (int) $GLOBALS['_wp_stores']['post_meta'][7]['_convoca_shifts_horas_contabilizadas'], 'las horas siguen contabilizadas' );
+		$this->assertArrayNotHasKey( 'consultas', $GLOBALS['_sh_db'] ?? array(), 'no se abre transacción' );
+	}
+
+	/**
+	 * H-035: un turno cuya fecha ya pasó tampoco se libera, aunque no tenga asistencia marcada.
+	 */
+	public function test_no_se_libera_un_turno_pasado(): void {
+		$pasado = gmdate( 'Y-m-d H:i:s', time() - 7200 );
+		$this->turno( 7, 'abierto_disponible', $pasado );
+		$GLOBALS['_wp_stores']['post_meta'][7]['_id_responsable'] = 1;
+		$GLOBALS['_wp_stores']['post_meta'][7]['_estado_real']    = 'pendiente';
+		$GLOBALS['_sh_db']['get_var_cola']                        = array( '1' );
+
+		$r = $this->desapuntarse( 7 );
+
+		$this->assertInstanceOf( \WP_Error::class, $r );
+		$this->assertSame( 'past_turno', $r->get_error_code() );
+		$this->assertSame( 1, (int) $GLOBALS['_wp_stores']['post_meta'][7]['_id_responsable'], 'sigue asignado' );
+		$this->assertArrayNotHasKey( 'consultas', $GLOBALS['_sh_db'] ?? array(), 'no se abre transacción' );
+	}
+
+	/**
 	 * Con el límite pasado, 429 en las dos rutas.
 	 */
 	public function test_el_limite_de_peticiones(): void {
