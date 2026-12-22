@@ -328,9 +328,13 @@ function convoca_shifts_register_cpt_centro_turno() {
 		'centro_turno',
 		'_id_responsable',
 		array(
-			'show_in_rest'  => true,
-			// Sin `auth_callback`, la meta viaja por `/wp/v2/centro_turno` a quien pregunte sin sesión.
-			'auth_callback' => static function () {
+			// H-036: fuera de REST. Escribirla por `/wp/v2` se saltaba `Hour_Sync` (no revocaba
+			// ni acreditaba horas) y permitía ids que no están en Personas_Asignables.
+			'show_in_rest'  => false,
+			'auth_callback' => static function ( $allowed = false, $meta_key = '', $object_id = 0, $user_id = 0, $cap = '' ) {
+				if ( in_array( $cap, array( 'edit_post_meta', 'add_post_meta', 'delete_post_meta' ), true ) ) {
+					return false;
+				}
 				return current_user_can( 'convoca_shifts_manage_turnos' ) || current_user_can( 'manage_options' );
 			},
 			'single'        => true,
@@ -369,9 +373,14 @@ function convoca_shifts_register_cpt_centro_turno() {
 		'centro_turno',
 		'_estado_real',
 		array(
-			'show_in_rest'  => true,
-			// Sin `auth_callback`, la meta viaja por `/wp/v2/centro_turno` a quien pregunte sin sesión.
-			'auth_callback' => static function () {
+			// H-036: fuera de REST por la misma razón que `_id_responsable`: marcarla como
+			// `realizado` por `/wp/v2` dejaba el turno sin horas en el libro, y cualquier otro
+			// estado revocaba sin pasar por la puerta.
+			'show_in_rest'  => false,
+			'auth_callback' => static function ( $allowed = false, $meta_key = '', $object_id = 0, $user_id = 0, $cap = '' ) {
+				if ( in_array( $cap, array( 'edit_post_meta', 'add_post_meta', 'delete_post_meta' ), true ) ) {
+					return false;
+				}
 				return current_user_can( 'convoca_shifts_manage_turnos' ) || current_user_can( 'manage_options' );
 			},
 			'single'        => true,
