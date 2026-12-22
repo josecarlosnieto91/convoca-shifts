@@ -207,6 +207,8 @@ class Convoca_Shifts_Upgrade_Manager extends \Convoca\Core\Upgrade_Manager {
 			"DELETE viejo FROM {$wpdb->postmeta} viejo
 			 INNER JOIN {$wpdb->postmeta} nuevo
 				ON nuevo.post_id = viejo.post_id AND nuevo.meta_key = '_convoca_member_id'
+			 INNER JOIN {$wpdb->posts} p
+				ON p.ID = viejo.post_id AND p.post_type = 'registro_hora'
 			 WHERE viejo.meta_key = '_convoca_miembro_id'"
 		);
 
@@ -214,11 +216,20 @@ class Convoca_Shifts_Upgrade_Manager extends \Convoca\Core\Upgrade_Manager {
 		$updated = $wpdb->query(
 			"UPDATE {$wpdb->postmeta}
 			SET meta_key = '_convoca_member_id'
-			WHERE meta_key = '_convoca_miembro_id'"
+			WHERE meta_key = '_convoca_miembro_id'
+			  AND post_id IN ( SELECT ID FROM {$wpdb->posts} WHERE post_type = 'registro_hora' )"
+		);
+
+		// H-143: las filas de otros tipos de post no se tocan; se deja constancia de cuántas quedan fuera.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- idem.
+		$fuera = (int) $wpdb->get_var(
+			"SELECT COUNT(*) FROM {$wpdb->postmeta}
+			 WHERE meta_key = '_convoca_miembro_id'
+			   AND post_id NOT IN ( SELECT ID FROM {$wpdb->posts} WHERE post_type = 'registro_hora' )"
 		);
 
 		\Convoca\Core\Logger::info(
-			'CST Upgrade 2.5.2: claves _convoca_miembro_id migradas a _convoca_member_id (renombradas: ' . (int) $updated . ', descartadas por duplicadas: ' . (int) $sobrantes . ').',
+			'CST Upgrade 2.5.2: claves _convoca_miembro_id migradas a _convoca_member_id (renombradas: ' . (int) $updated . ', descartadas por duplicadas: ' . (int) $sobrantes . ', fuera de registro_hora: ' . $fuera . ').',
 			'CST/Upgrade'
 		);
 	}
