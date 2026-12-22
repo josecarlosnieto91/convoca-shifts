@@ -454,6 +454,38 @@ function convoca_shifts_rest_apuntarse_turno( WP_REST_Request $request ) {
 }
 
 /**
+ * Motivo por el que un turno no se puede liberar por REST, o null si se puede.
+ *
+ * @param int $post_id Turno.
+ * @return \WP_Error|null
+ */
+function convoca_shifts_turno_no_liberable( int $post_id ) {
+	$estado = get_post_meta( $post_id, '_estado', true );
+	if ( 'cerrado' === $estado ) {
+		return new \WP_Error( 'not_available', 'El turno está cerrado.', array( 'status' => 400 ) );
+	}
+
+	// H-035: no se libera un turno ya realizado ni uno pasado. Si se libera un turno con
+	// asistencia, quien lo tenía conserva las horas y el marcador de contabilizadas impide
+	// acreditar al siguiente; y un turno pasado ya no se puede cubrir de nuevo.
+	$estado_real = (string) get_post_meta( $post_id, '_estado_real', true );
+	if ( '' !== $estado_real && 'pendiente' !== $estado_real ) {
+		return new \WP_Error( 'turno_realizado', __( 'No puedes liberar un turno que ya tiene asistencia registrada.', 'convoca-shifts' ), array( 'status' => 400 ) );
+	}
+
+	$fecha_inicio_turno = (string) get_post_meta( $post_id, '_fecha_inicio', true );
+	if ( '' === $fecha_inicio_turno ) {
+		return null;
+	}
+	$fecha_inicio_ts = strtotime( $fecha_inicio_turno );
+	if ( false !== $fecha_inicio_ts && $fecha_inicio_ts < time() ) {
+		return new \WP_Error( 'past_turno', __( 'No puedes liberar un turno que ya ha pasado.', 'convoca-shifts' ), array( 'status' => 400 ) );
+	}
+
+	return null;
+}
+
+/**
  * Documentación del método.
  *
  * @return mixed
@@ -472,25 +504,9 @@ function convoca_shifts_rest_desapuntarse_turno( WP_REST_Request $request ) {
 		return new \WP_Error( 'not_found', 'Turno no encontrado', array( 'status' => 404 ) );
 	}
 
-	$estado = get_post_meta( $post_id, '_estado', true );
-	if ( $estado === 'cerrado' ) {
-		return new \WP_Error( 'not_available', 'El turno está cerrado.', array( 'status' => 400 ) );
-	}
-
-	// H-035: no se libera un turno ya realizado ni uno pasado. Si se libera un turno con
-	// asistencia, quien lo tenía conserva las horas y el marcador de contabilizadas impide
-	// acreditar al siguiente; y un turno pasado ya no se puede cubrir de nuevo.
-	$estado_real = (string) get_post_meta( $post_id, '_estado_real', true );
-	if ( '' !== $estado_real && 'pendiente' !== $estado_real ) {
-		return new \WP_Error( 'turno_realizado', __( 'No puedes liberar un turno que ya tiene asistencia registrada.', 'convoca-shifts' ), array( 'status' => 400 ) );
-	}
-
-	$fecha_inicio_turno = (string) get_post_meta( $post_id, '_fecha_inicio', true );
-	if ( '' !== $fecha_inicio_turno ) {
-		$fecha_inicio_ts = strtotime( $fecha_inicio_turno );
-		if ( false !== $fecha_inicio_ts && $fecha_inicio_ts < time() ) {
-			return new \WP_Error( 'past_turno', __( 'No puedes liberar un turno que ya ha pasado.', 'convoca-shifts' ), array( 'status' => 400 ) );
-		}
+	$no_liberable = convoca_shifts_turno_no_liberable( (int) $post_id );
+	if ( null !== $no_liberable ) {
+		return $no_liberable;
 	}
 
 	// Atomic release with transaction to prevent race conditions.
