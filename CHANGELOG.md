@@ -1,3 +1,14 @@
+## [2.5.67] — 2026-12-22
+
+### Corregido
+
+- **H-035** — Desapuntarse libera turnos ya realizados o pasados sin revocar las horas
+- **H-036** — La escritura REST de metas del turno cambia asistencia y responsable sin pasar por Hour_Sync
+- **H-139** — Crear un turno ya marcado como realizado desde el editor propio no acredita horas
+- **H-140** — El editor propio guarda estados y horas sin lista blanca ni validación de formato
+- **H-143** — La migración 2.5.2 renombra y borra `_convoca_miembro_id` en todo postmeta sin acotar a registro_hora
+- **H-144** — readme, README y Ajustes prometen funciones y versiones que el código no tiene
+
 ## [2.5.66] — 2026-12-12
 
 ### Cambiado
