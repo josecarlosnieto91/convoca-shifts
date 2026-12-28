@@ -1,3 +1,9 @@
+## [2.5.68] — 2026-12-28
+
+### Cambiado
+
+- **Testado hasta WordPress 7.2** — readme y cabecera al día con la última versión de WordPress
+
 ## [2.5.67] — 2026-12-22
 
 ### Corregido
