@@ -986,7 +986,8 @@ function convoca_shifts_exportar_csv_turnos(): void {
 		wp_die( esc_html__( 'No tienes permisos para exportar los turnos.', 'convoca-shifts' ), '', array( 'response' => 403 ) );
 	}
 
-	// El formulario del listado manda `_wpnonce`; el de la pantalla Generar, su campo propio (#114).
+	// El listado y la pantalla Generar mandan su campo propio (`convoca_shifts_exportar_nonce`, #114 y #125);
+	// se sigue aceptando `_wpnonce` por si llega un formulario pintado antes de este cambio.
 	check_admin_referer(
 		'convoca_shifts_exportar_csv_action',
 		isset( $_POST['convoca_shifts_exportar_nonce'] ) ? 'convoca_shifts_exportar_nonce' : '_wpnonce'

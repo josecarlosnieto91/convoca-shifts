@@ -220,7 +220,7 @@ final class BancoEnero2027UiTest extends TestCase {
 		$this->assertStringNotContainsString( "wp_nonce_field( 'convoca_shifts_generar_turnos_action' );", $fuente, 'sin nonce con id `_wpnonce` repetido' );
 		$this->assertStringNotContainsString( "wp_nonce_field( 'convoca_shifts_exportar_csv_action' );", $fuente, 'sin nonce con id `_wpnonce` repetido' );
 
-		// Y el manejador de exportar acepta el campo propio de Generar además del `_wpnonce` del listado.
+		// Y el manejador de exportar acepta el campo propio de Generar y del listado (#114, #125).
 		$this->assertStringContainsString( "isset( \$_POST['convoca_shifts_exportar_nonce'] )", $fuente );
 		$this->assertStringContainsString( "'duplicar_semana' === \$accion_post ? 'convoca_shifts_duplicar_nonce' : 'convoca_shifts_generar_nonce'", $fuente );
 	}
@@ -246,5 +246,149 @@ final class BancoEnero2027UiTest extends TestCase {
 		$this->assertStringNotContainsString( "&tab=status", $fuente, 'no hay dos «Estado»' );
 		$this->assertStringNotContainsString( 'convoca_shifts_render_status_tab', $fuente );
 		$this->assertStringContainsString( "page=convoca_shifts_status", $fuente, 'la pestaña lleva a la pantalla única de Estado' );
+	}
+
+	// ── #124 / #125 (ronda 3) ───────────────────────────────────────────────
+
+	/**
+	 * Ratio de contraste WCAG 2.x entre dos colores (`#rgb`, `#rrggbb`).
+	 */
+	private function contraste( string $hex1, string $hex2 ): float {
+		$lum = static function ( string $hex ): float {
+			$hex = ltrim( $hex, '#' );
+			if ( 3 === strlen( $hex ) ) {
+				$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+			}
+			$rgb = array_map( 'hexdec', str_split( $hex, 2 ) );
+			$lin = array_map(
+				static function ( $c ) {
+					$c /= 255;
+					return $c <= 0.03928 ? $c / 12.92 : ( ( $c + 0.055 ) / 1.055 ) ** 2.4;
+				},
+				$rgb
+			);
+			return 0.2126 * $lin[0] + 0.7152 * $lin[1] + 0.0722 * $lin[2];
+		};
+		$l1 = $lum( $hex1 );
+		$l2 = $lum( $hex2 );
+		return ( max( $l1, $l2 ) + 0.05 ) / ( min( $l1, $l2 ) + 0.05 );
+	}
+
+	/**
+	 * Reglas CSS cuyo selector empieza por `$selector` (vale para selectores agrupados en varias líneas).
+	 *
+	 * @return array<int, array{selector: string, decl: array<string, string>}>
+	 */
+	private function reglasCss( string $css, string $selector ): array {
+		$patron = '/^\s*(' . preg_quote( $selector, '/' ) . '\s*(?:,[^{}]*)?)\{([^{}]*)\}/m';
+		preg_match_all( $patron, $css, $m, PREG_SET_ORDER );
+		$reglas = array();
+		foreach ( $m as $uno ) {
+			$decl = array();
+			foreach ( explode( ';', $uno[2] ) as $linea ) {
+				$partes = explode( ':', $linea, 2 );
+				if ( 2 === count( $partes ) ) {
+					$decl[ strtolower( trim( $partes[0] ) ) ] = trim( $partes[1] );
+				}
+			}
+			$reglas[] = array( 'selector' => $uno[1], 'decl' => $decl );
+		}
+		return $reglas;
+	}
+
+	/**
+	 * Primera regla CSS cuyo selector empieza por `$selector`.
+	 *
+	 * @return array{selector: string, decl: array<string, string>}
+	 */
+	private function reglaCss( string $css, string $selector ): array {
+		$reglas = $this->reglasCss( $css, $selector );
+		$this->assertNotEmpty( $reglas, 'falta la regla CSS «' . $selector . '»' );
+		return $reglas[0];
+	}
+
+	/**
+	 * Color hexadecimal de una declaración CSS (`white` se normaliza).
+	 *
+	 * @param array<string, string> $decl Declaraciones de la regla.
+	 */
+	private function colorCss( array $decl, string $propiedad ): string {
+		$this->assertArrayHasKey( $propiedad, $decl, 'la regla no declara ' . $propiedad );
+		$valor = strtolower( trim( $decl[ $propiedad ] ) );
+		if ( 'white' === $valor ) {
+			return '#ffffff';
+		}
+		$this->assertMatchesRegularExpression( '/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/', $valor, 'color no reconocido: ' . $valor );
+		return $valor;
+	}
+
+	/**
+	 * #124: «Liberar mi turno» era blanco sobre #e74c3c = 3,82:1 (10 px en Lista, 11 px en Mes).
+	 * Ahora el fondo es #c0392b (5,44:1), hover/foco #a93226 (6,62:1) y el foco pinta un anillo
+	 * oscuro; las variantes de FullCalendar no sobreescriben color ni fondo, así que heredan el par.
+	 */
+	public function test_el_boton_liberar_mi_turno_tiene_contraste_aa_en_todos_los_estados(): void {
+		$css  = $this->css();
+		$base = $this->reglaCss( $css, '.convoca-shifts-event-action' );
+
+		$texto = $this->colorCss( $base['decl'], 'color' );
+		$fondo = $this->colorCss( $base['decl'], 'background' );
+		$this->assertGreaterThanOrEqual( 4.5, $this->contraste( $texto, $fondo ), 'reposo de «Liberar mi turno»' );
+		$this->assertStringNotContainsString( '#e74c3c', strtolower( $base['decl']['background'] ), 'fuera el rojo de 3,82:1' );
+		$this->assertStringNotContainsString( 'color: white', $css, 'sin el atajo `white` del botón' );
+
+		// Hover y foco comparten fondo (y el foco añade anillo).
+		$hover = $this->reglaCss( $css, '.convoca-shifts-event-action:hover' );
+		$this->assertStringContainsString( ':focus-visible', $hover['selector'], 'hover y focus-visible van juntos' );
+		$fondo_hover = $this->colorCss( $hover['decl'], 'background' );
+		$this->assertGreaterThanOrEqual( 4.5, $this->contraste( $texto, $fondo_hover ), 'hover y foco de «Liberar mi turno»' );
+		$this->assertNotSame( $fondo, $fondo_hover, 'el hover se distingue del reposo' );
+
+		// focus-visible añade un anillo oscuro (≥3:1 frente a fondos claros, WCAG 1.4.11).
+		$anillo_css = '';
+		foreach ( $this->reglasCss( $css, '.convoca-shifts-event-action:focus-visible' ) as $regla ) {
+			if ( isset( $regla['decl']['outline'] ) ) {
+				$anillo_css = strtolower( $regla['decl']['outline'] );
+			}
+		}
+		$this->assertMatchesRegularExpression( '/^2px solid #[0-9a-f]{6}$/', $anillo_css, 'focus-visible pinta anillo propio' );
+		preg_match( '/^2px solid (#[0-9a-f]{6})$/', $anillo_css, $anillo );
+		$this->assertGreaterThanOrEqual( 3.0, $this->contraste( $anillo[1], '#ffffff' ), 'indicador de foco (WCAG 1.4.11)' );
+		$this->assertGreaterThanOrEqual( 3.0, $this->contraste( $anillo[1], '#f6f7f7' ), 'indicador de foco sobre superficie' );
+
+		// Las variantes de FullCalendar solo cambian disposición: los colores salen de la regla base.
+		foreach (
+			array(
+				'.fc-daygrid-event .convoca-shifts-btn-liberar',
+				'.fc-timegrid-event .convoca-shifts-btn-liberar',
+				'.fc-list-event-title .convoca-shifts-btn-liberar',
+			) as $variante
+		) {
+			$decl = $this->reglaCss( $css, $variante )['decl'];
+			$this->assertArrayNotHasKey( 'color', $decl, 'la variante hereda el texto de la regla base: ' . $variante );
+			$this->assertArrayNotHasKey( 'background', $decl, 'la variante hereda el fondo de la regla base: ' . $variante );
+			$this->assertArrayNotHasKey( 'background-color', $decl, 'la variante hereda el fondo de la regla base: ' . $variante );
+		}
+	}
+
+	/**
+	 * #125: el botón «Exportar a CSV» del Listado usaba `_wpnonce` por defecto, el mismo `id` que pinta
+	 * `WP_List_Table::display()`. Ahora manda `convoca_shifts_exportar_nonce`, que el manejador ya admite.
+	 */
+	public function test_el_exportar_del_listado_usa_nonce_con_nombre_propio(): void {
+		$listado   = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/class-admin-turnos-list-page.php' );
+		$manejador = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/cpt-turno.php' );
+
+		$this->assertStringContainsString(
+			"wp_nonce_field( 'convoca_shifts_exportar_csv_action', 'convoca_shifts_exportar_nonce' )",
+			$listado,
+			'el listado manda su propio campo de nonce'
+		);
+		$this->assertStringNotContainsString(
+			"wp_nonce_field( 'convoca_shifts_exportar_csv_action' )",
+			$listado,
+			'sin el nonce por defecto `_wpnonce`, que duplica el id del listado'
+		);
+		$this->assertStringContainsString( "'convoca_shifts_exportar_nonce'", $manejador, 'el manejador acepta ese nombre' );
 	}
 }

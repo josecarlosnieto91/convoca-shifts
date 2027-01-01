@@ -122,10 +122,12 @@ class Admin_Turnos_List_Page {
 			// Exportar los turnos a CSV (issue #13). El exportador existía desde hace tiempo
 			// —`convoca_shifts_exportar_csv_turnos()`, enganchado a `admin_init`— pero **no tenía botón en
 			// ninguna pantalla**: la promesa de la web existía en el código y no había forma de usarla. Va
-			// aquí, con su nonce y el mismo nombre de acción que espera el manejador.
+			// aquí, con su nonce y el mismo nombre de acción que espera el manejador. El campo lleva nombre
+			// propio (`convoca_shifts_exportar_nonce`): el `_wpnonce` por defecto duplicaba el id que pinta
+			// `WP_List_Table::display()` (shifts#125).
 			?>
 			<form method="post" action="" style="display:inline-block;margin:0 0 12px;">
-				<?php wp_nonce_field( 'convoca_shifts_exportar_csv_action' ); ?>
+				<?php wp_nonce_field( 'convoca_shifts_exportar_csv_action', 'convoca_shifts_exportar_nonce' ); ?>
 				<input type="hidden" name="convoca_shifts_action" value="exportar_csv">
 				<button type="submit" class="convoca-btn convoca-btn-outline">
 					<?php esc_html_e( '📥 Exportar a CSV', 'convoca-shifts' ); ?>
