@@ -192,8 +192,30 @@ class Convoca_Shifts_Admin_Turno_Editor {
 
 					<div class="convoca-field">
 						<label for="convoca_shifts_id_responsable"><?php esc_html_e( 'Responsable', 'convoca-shifts' ); ?></label>
+						<?php
+						// Si la persona guardada no está en la lista de asignables (p. ej. un turno heredado),
+						// se ofrece igualmente seleccionada para no perderla al guardar (issue #104).
+						$responsable_legado = null;
+						if ( $id_responsable > 0 ) {
+							$en_lista = false;
+							foreach ( $voluntarios as $v ) {
+								if ( (int) $v->ID === $id_responsable ) {
+									$en_lista = true;
+									break;
+								}
+							}
+							if ( ! $en_lista ) {
+								$responsable_legado = get_userdata( $id_responsable );
+							}
+						}
+						?>
 						<select id="convoca_shifts_id_responsable" name="convoca_shifts_id_responsable">
 							<option value="0"><?php esc_html_e( '— Sin asignar —', 'convoca-shifts' ); ?></option>
+							<?php if ( $responsable_legado ) : ?>
+								<option value="<?php echo (int) $responsable_legado->ID; ?>" selected="selected">
+									<?php echo esc_html( ( ! empty( $responsable_legado->first_name ) ? $responsable_legado->first_name : $responsable_legado->display_name ) . ' (@' . $responsable_legado->user_login . ')' ); ?>
+								</option>
+							<?php endif; ?>
 							<?php
 							foreach ( $voluntarios as $v ) :
 								$nombre = ! empty( $v->first_name ) ? $v->first_name : $v->display_name;
@@ -218,6 +240,7 @@ class Convoca_Shifts_Admin_Turno_Editor {
 							<option value="abierto_disponible" <?php selected( $estado, 'abierto_disponible' ); ?>><?php esc_html_e( '🟡 Pendiente (Abierto)', 'convoca-shifts' ); ?></option>
 							<option value="abierto_ocupado" <?php selected( $estado, 'abierto_ocupado' ); ?>><?php esc_html_e( '🔵 Ocupado (Actividad)', 'convoca-shifts' ); ?></option>
 							<option value="cerrado" <?php selected( $estado, 'cerrado' ); ?>><?php esc_html_e( '🔴 Cerrado', 'convoca-shifts' ); ?></option>
+							<option value="cubierto" <?php selected( $estado, 'cubierto' ); ?>><?php esc_html_e( '🟢 Cubierto', 'convoca-shifts' ); ?></option>
 						</select>
 					</div>
 
@@ -332,7 +355,7 @@ class Convoca_Shifts_Admin_Turno_Editor {
 
 		// H-140: listas blancas, fecha y horas válidas, y horario dentro de apertura/cierre.
 		$estados_reales = array( 'pendiente', 'realizado', 'no_asistio', 'justificada', 'cancelada_aviso' );
-		$estados_turno  = array( 'abierto_disponible', 'abierto_ocupado', 'cerrado', 'cancelado' );
+		$estados_turno  = array( 'abierto_disponible', 'abierto_ocupado', 'cerrado', 'cancelado', 'cubierto' );
 
 		if ( ! in_array( $estado, $estados_turno, true ) ) {
 			$estado = 'abierto_disponible';

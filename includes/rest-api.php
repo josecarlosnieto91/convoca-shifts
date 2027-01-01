@@ -176,26 +176,27 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 			$responsable_id = (int) get_post_meta( $post_id, '_id_responsable', true );
 			$necesita_apoyo = get_post_meta( $post_id, '_necesita_apoyo', true );
 
-			$title      = get_the_title();
-			$color      = '#f1c40f'; // Default yellow (Pendiente).
-			$text_color = '#1a1a1a'; // Texto oscuro sobre amarillo/verde/azul: contraste AA.
+			$title        = get_the_title();
+			$estados      = convoca_shifts_estados_turno();
+			$estado_visual = ( 'abierto_disponible' === $estado && $responsable_id > 0 ) ? 'cubierto' : $estado;
+			$info_estado  = $estados[ $estado_visual ] ?? $estados['abierto_disponible'];
+			$color        = $info_estado['color'];
+			$text_color   = $info_estado['text'];
 
 			if ( $estado === 'cerrado' ) {
-				$color      = '#e74c3c'; // Red.
-				$title      = '🔴 Centro Cerrado';
-				$text_color = '#ffffff';
+				$title = '🔴 Centro Cerrado';
 			} elseif ( $estado === 'abierto_ocupado' ) {
-				$color          = '#3498db'; // Blue.
 				$actividad_obj  = \get_the_terms( $post_id, 'convoca_shifts_actividad' );
 				$actividad_name = ( ! empty( $actividad_obj ) && ! is_wp_error( $actividad_obj ) ) ? $actividad_obj[0]->name : 'Ocupado';
 				$title          = '🔵 ' . $actividad_name;
-			} elseif ( $estado === 'abierto_disponible' ) {
-				if ( $responsable_id > 0 ) {
-					$color = '#2ecc71'; // Green (Cubierto).
-					$user  = get_userdata( $responsable_id );
+			} elseif ( $estado === 'cubierto' || $estado === 'abierto_disponible' ) {
+				if ( $estado === 'cubierto' || $responsable_id > 0 ) {
+					$user = $responsable_id > 0 ? get_userdata( $responsable_id ) : false;
 					if ( $user ) {
 						$nombre_mostrar = ! empty( $user->first_name ) ? $user->first_name : $user->display_name;
 						$title          = '🟢 Cubierto - ' . $nombre_mostrar;
+					} else {
+						$title = '🟢 Cubierto';
 					}
 				} else {
 					$title = '🟡 Pendiente';

@@ -168,6 +168,24 @@ final class RestApiTurnosTest extends TestCase {
 	}
 
 	/**
+	 * Un turno con el estado heredado `cubierto` sale en verde, no en amarillo (issue #104).
+	 */
+	public function test_estado_heredado_cubierto_sale_en_verde(): void {
+		$this->turno( 1, 'cubierto', 7 );
+		$GLOBALS['_wp_stores']['usuarios'][7] = (object) array(
+			'ID'           => 7,
+			'display_name' => 'Ada Lovelace',
+			'first_name'   => 'Ada',
+		);
+		$this->con_permisos();
+
+		$evento = $this->evento( 0 );
+
+		$this->assertSame( '#2ecc71', $evento['color'], 'cubierto: verde' );
+		$this->assertStringContainsString( 'Cubierto', $evento['title'] );
+	}
+
+	/**
 	 * El fin del turno sale de su hora de fin; sin ella, dos horas después del inicio.
 	 */
 	public function test_el_fin_del_turno(): void {

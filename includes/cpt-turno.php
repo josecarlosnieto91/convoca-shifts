@@ -125,6 +125,43 @@ function convoca_shifts_sync_turno_on_save( mixed $post_id, mixed $post, mixed $
  * @return \WP_REST_Response
  */
 /**
+ * Estados de turno con su etiqueta, insignia y color: fuente única (issue #104).
+ *
+ * Incluye `cubierto`, valor heredado de siembras antiguas que el plugin no produce pero que existe en
+ * sitios reales: se conserva y se pinta igual en listado, filtro, calendario y editor.
+ *
+ * @return array<string, array{label:string, badge:string, color:string, text:string}>
+ */
+function convoca_shifts_estados_turno(): array {
+	return array(
+		'abierto_disponible' => array(
+			'label' => __( '🟡 Pendiente', 'convoca-shifts' ),
+			'badge' => 'convoca-badge--warning',
+			'color' => '#f1c40f',
+			'text'  => '#1a1a1a',
+		),
+		'abierto_ocupado'    => array(
+			'label' => __( '🔵 Ocupado', 'convoca-shifts' ),
+			'badge' => 'convoca-badge--info',
+			'color' => '#3498db',
+			'text'  => '#1a1a1a',
+		),
+		'cerrado'            => array(
+			'label' => __( '🔴 Cerrado', 'convoca-shifts' ),
+			'badge' => 'convoca-badge--error',
+			'color' => '#e74c3c',
+			'text'  => '#ffffff',
+		),
+		'cubierto'           => array(
+			'label' => __( '🟢 Cubierto', 'convoca-shifts' ),
+			'badge' => 'convoca-badge--success',
+			'color' => '#2ecc71',
+			'text'  => '#1a1a1a',
+		),
+	);
+}
+
+/**
  * Título público de un turno: estado, sin nombre de responsable ni monitor.
  *
  * @param string $estado         Estado del turno.
@@ -138,7 +175,7 @@ function convoca_shifts_titulo_publico( $estado, $responsable_id ) {
 	if ( 'abierto_ocupado' === $estado ) {
 		return '🔵 Ocupado';
 	}
-	if ( (int) $responsable_id > 0 ) {
+	if ( 'cubierto' === $estado || (int) $responsable_id > 0 ) {
 		return '🟢 Cubierto';
 	}
 	return '🟡 Pendiente';
