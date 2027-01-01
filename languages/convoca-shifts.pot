@@ -1,4 +1,4 @@
-# Copyright (C) 2026 Jose Carlos Nieto Ramos
+# Copyright (C) 2027 Jose Carlos Nieto Ramos
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
@@ -8,15 +8,16 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-10T18:29:40+00:00\n"
+"POT-Creation-Date: 2027-01-01T12:54:33+00:00\n"
 "Project-Id-Version: Convoca Shifts 2.5.68\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-shifts\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-shifts-pot2\n"
 "X-Domain: convoca-shifts\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #: convoca-shifts.php:3
-#: includes/privacidad-registro.php:112
+#: includes/privacidad-registro.php:104
+#: includes/privacidad-registro.php:131
 msgid "Convoca Shifts"
 msgstr ""
 
@@ -84,38 +85,38 @@ msgid "📥 Exportar Estadísticas a CSV"
 msgstr ""
 
 #: includes/admin-estadisticas.php:85
-#: includes/admin-estadisticas.php:376
+#: includes/admin-estadisticas.php:390
 msgid "Voluntario"
 msgstr ""
 
 #: includes/admin-estadisticas.php:86
-#: includes/admin-estadisticas.php:377
-#: includes/Admin_Auditoria_Horas.php:74
+#: includes/admin-estadisticas.php:391
+#: includes/Admin_Auditoria_Horas.php:75
 msgid "Email"
 msgstr ""
 
 #: includes/admin-estadisticas.php:87
-#: includes/admin-estadisticas.php:378
+#: includes/admin-estadisticas.php:392
 msgid "Turnos (Total)"
 msgstr ""
 
 #: includes/admin-estadisticas.php:88
-#: includes/admin-estadisticas.php:379
+#: includes/admin-estadisticas.php:393
 msgid "Realizados"
 msgstr ""
 
 #: includes/admin-estadisticas.php:89
-#: includes/admin-estadisticas.php:380
+#: includes/admin-estadisticas.php:394
 msgid "Faltas"
 msgstr ""
 
 #: includes/admin-estadisticas.php:90
-#: includes/admin-estadisticas.php:381
+#: includes/admin-estadisticas.php:395
 msgid "Horas (Aprobadas)"
 msgstr ""
 
 #: includes/admin-estadisticas.php:91
-#: includes/admin-estadisticas.php:382
+#: includes/admin-estadisticas.php:396
 msgid "Último Turno"
 msgstr ""
 
@@ -132,12 +133,12 @@ msgid "Fecha/Hora"
 msgstr ""
 
 #: includes/admin-estadisticas.php:147
-#: includes/Admin_Auditoria_Horas.php:73
+#: includes/Admin_Auditoria_Horas.php:74
 msgid "Usuario"
 msgstr ""
 
 #: includes/admin-estadisticas.php:148
-#: includes/privacidad-registro.php:120
+#: includes/privacidad-registro.php:112
 msgid "Acción"
 msgstr ""
 
@@ -158,57 +159,77 @@ msgid "Voluntario: "
 msgstr ""
 
 #. translators: %d: total number of log entries
-#: includes/admin-estadisticas.php:193
+#: includes/admin-estadisticas.php:198
 #, php-format
 msgid "%d elementos"
 msgstr ""
 
-#: includes/admin-estadisticas.php:198
+#: includes/admin-estadisticas.php:203
 msgid "Página anterior"
 msgstr ""
 
-#: includes/admin-estadisticas.php:201
+#: includes/admin-estadisticas.php:206
 msgid "de"
 msgstr ""
 
-#: includes/admin-estadisticas.php:204
+#: includes/admin-estadisticas.php:209
 msgid "Página siguiente"
 msgstr ""
 
-#: includes/admin-estadisticas.php:341
+#: includes/admin-estadisticas.php:350
 msgid "Creado"
 msgstr ""
 
-#: includes/admin-estadisticas.php:342
-#: includes/shortcodes.php:510
+#: includes/admin-estadisticas.php:351
+#: includes/shortcodes.php:534
 msgid "Cubierto"
 msgstr ""
 
-#: includes/admin-estadisticas.php:343
+#: includes/admin-estadisticas.php:352
 msgid "Liberado"
 msgstr ""
 
-#: includes/admin-estadisticas.php:344
+#: includes/admin-estadisticas.php:353
 msgid "Asignado (Admin)"
 msgstr ""
 
-#: includes/admin-estadisticas.php:345
+#: includes/admin-estadisticas.php:354
 msgid "Desasignado (Admin)"
 msgstr ""
 
-#: includes/admin-estadisticas.php:346
+#: includes/admin-estadisticas.php:355
+msgid "Actualizado"
+msgstr ""
+
+#: includes/admin-estadisticas.php:356
+msgid "Asistencia (en bloque)"
+msgstr ""
+
+#: includes/admin-estadisticas.php:357
+msgid "Conflicto de horario"
+msgstr ""
+
+#: includes/admin-estadisticas.php:358
+msgid "Exportación CSV"
+msgstr ""
+
+#: includes/admin-estadisticas.php:359
+msgid "Conflicto (depuración)"
+msgstr ""
+
+#: includes/admin-estadisticas.php:360
 msgid "Asistencia OK"
 msgstr ""
 
-#: includes/admin-estadisticas.php:347
+#: includes/admin-estadisticas.php:361
 msgid "No asistió"
 msgstr ""
 
-#: includes/admin-estadisticas.php:348
+#: includes/admin-estadisticas.php:362
 msgid "Voluntario Aprobado"
 msgstr ""
 
-#: includes/admin-estadisticas.php:349
+#: includes/admin-estadisticas.php:363
 msgid "Voluntario Revocado"
 msgstr ""
 
@@ -217,7 +238,7 @@ msgid "Ajustes del Sistema"
 msgstr ""
 
 #: includes/admin-settings.php:32
-#: includes/admin-settings.php:103
+#: includes/admin-settings.php:102
 msgid "Ajustes"
 msgstr ""
 
@@ -226,296 +247,298 @@ msgid "Estado del Sistema"
 msgstr ""
 
 #: includes/admin-settings.php:43
-#: includes/admin-settings.php:104
 #: includes/class-admin-turnos-list.php:64
-#: includes/shortcodes.php:168
+#: includes/shortcodes.php:169
 msgid "Estado"
 msgstr ""
 
-#: includes/admin-settings.php:97
+#: includes/admin-settings.php:96
 msgid "Ajustes de Convoca Shifts"
 msgstr ""
 
-#: includes/admin-settings.php:98
+#: includes/admin-settings.php:97
 msgid "Configuración del sistema de turnos y apertura"
 msgstr ""
 
-#: includes/admin-settings.php:108
+#: includes/admin-settings.php:106
 msgid "Configura las URLs de las páginas que contienen los shortcodes para que el plugin pueda generar enlaces correctos."
 msgstr ""
 
-#: includes/admin-settings.php:115
+#: includes/admin-settings.php:108
+msgid "Ver el estado del sistema"
+msgstr ""
+
+#: includes/admin-settings.php:116
 msgid "URL de la página del Calendario"
 msgstr ""
 
-#: includes/admin-settings.php:117
+#: includes/admin-settings.php:118
 msgid "URL donde has pegado el shortcode [convoca_calendario]."
 msgstr ""
 
-#: includes/admin-settings.php:121
+#: includes/admin-settings.php:122
 msgid "URL de la página de Acceso"
 msgstr ""
 
-#: includes/admin-settings.php:123
+#: includes/admin-settings.php:124
 msgid "A dónde va el visitante que pulsa «Ir a Acceso» en el calendario. Si lo dejas vacío, se usa la página de acceso de WordPress."
 msgstr ""
 
-#: includes/admin-settings.php:127
+#: includes/admin-settings.php:128
 msgid "Horario del Centro"
 msgstr ""
 
-#: includes/admin-settings.php:130
+#: includes/admin-settings.php:131
 msgid "hasta las"
 msgstr ""
 
-#: includes/admin-settings.php:131
+#: includes/admin-settings.php:132
 msgid "Hora de cierre"
 msgstr ""
 
-#: includes/admin-settings.php:133
+#: includes/admin-settings.php:134
 msgid "Restringe la creación de turnos fuera de este horario."
 msgstr ""
 
-#: includes/admin-settings.php:137
+#: includes/admin-settings.php:138
 msgid "Avisos de ausencias sin justificar"
 msgstr ""
 
-#: includes/admin-settings.php:140
+#: includes/admin-settings.php:141
 msgid "Aviso al socio tras N faltas"
 msgstr ""
 
-#: includes/admin-settings.php:144
+#: includes/admin-settings.php:145
 msgid "Aviso al admin cada N faltas"
 msgstr ""
 
-#: includes/admin-settings.php:148
+#: includes/admin-settings.php:149
 msgid "Ventana (días)"
 msgstr ""
 
-#: includes/admin-settings.php:152
+#: includes/admin-settings.php:153
 msgid "Penalización suave: una falta sin justificar no suma horas. Se avisa al socio al alcanzar el umbral y al admin cada N faltas. Sin bloqueos ni pérdida de puntos."
 msgstr ""
 
-#: includes/admin-settings.php:156
+#: includes/admin-settings.php:157
 msgid "Guardar ajustes"
 msgstr ""
 
-#: includes/admin-settings.php:174
+#: includes/admin-settings.php:162
 msgid "¡Novedad!"
 msgstr ""
 
-#: includes/admin-settings.php:174
-msgid "Ahora tienes dos nuevas formas de insertar el contenido: mediante **Bloques de Gutenberg** (recomendado para el editor moderno) o mediante **Widgets** (para barras laterales y pie de página). Ambos son más fáciles de configurar que los shortcodes."
+#: includes/admin-settings.php:162
+msgid "Ahora tienes dos nuevas formas de insertar el contenido: mediante Bloques de Gutenberg (recomendado para el editor moderno) o mediante Widgets (para barras laterales y pie de página). Ambos son más fáciles de configurar que los shortcodes."
 msgstr ""
 
-#: includes/admin-settings.php:177
+#: includes/admin-settings.php:165
 msgid "Guía de Bloques / Widgets / Shortcodes"
 msgstr ""
 
-#: includes/admin-settings.php:178
-msgid "Puedes usar estos elementos como bloques de Gutenberg, widgets o mediante shortcodes:"
+#: includes/admin-settings.php:166
+msgid "Calendario, Próximos Turnos, Resumen Semanal y Botón Apuntarse tienen bloque de Gutenberg, widget y shortcode. La Suscripción solo se inserta con su shortcode."
 msgstr ""
 
-#: includes/admin-settings.php:189
+#: includes/admin-settings.php:177
 #: includes/blocks.php:212
 #: includes/widgets.php:51
 msgid "CST: Calendario"
 msgstr ""
 
-#: includes/admin-settings.php:191
+#: includes/admin-settings.php:179
 msgid "Muestra el calendario interactivo (FullCalendar)."
 msgstr ""
 
-#: includes/admin-settings.php:194
+#: includes/admin-settings.php:182
 #: includes/blocks.php:257
 #: includes/widgets.php:163
 msgid "CST: Próximos Turnos"
 msgstr ""
 
-#: includes/admin-settings.php:196
+#: includes/admin-settings.php:184
 msgid "Lista simple de los próximos turnos programados."
 msgstr ""
 
-#: includes/admin-settings.php:199
+#: includes/admin-settings.php:187
 #: includes/blocks.php:238
 #: includes/widgets.php:127
 msgid "CST: Resumen Semanal"
 msgstr ""
 
-#: includes/admin-settings.php:201
+#: includes/admin-settings.php:189
 msgid "Resumen semanal con contador de huecos libres y botón de acción rápida."
 msgstr ""
 
-#: includes/admin-settings.php:204
+#: includes/admin-settings.php:192
 #: includes/blocks.php:225
 #: includes/widgets.php:93
 msgid "CST: Botón Apuntarse"
 msgstr ""
 
-#: includes/admin-settings.php:206
+#: includes/admin-settings.php:194
 msgid "Botón directo \"Me apunto al siguiente turno libre\"."
 msgstr ""
 
-#: includes/admin-settings.php:209
+#: includes/admin-settings.php:197
 msgid "CST: Suscripción"
 msgstr ""
 
-#: includes/admin-settings.php:211
+#: includes/admin-settings.php:197
+msgid "Solo shortcode"
+msgstr ""
+
+#: includes/admin-settings.php:199
 msgid "Enlace para suscribirse al calendario de turnos desde el móvil (iCal)."
 msgstr ""
 
-#: includes/admin-settings.php:233
-msgid "Se han detectado problemas críticos que impiden el funcionamiento."
-msgstr ""
-
-#: includes/admin-settings.php:234
-msgid "Estado: Errores detectados"
-msgstr ""
-
-#: includes/admin-settings.php:238
-msgid "Hay advertencias que podrían afectar el funcionamiento."
-msgstr ""
-
-#: includes/admin-settings.php:239
-msgid "Estado: Advertencias"
-msgstr ""
-
-#: includes/admin-settings.php:243
-msgid "Todos los componentes están configurados correctamente."
-msgstr ""
-
-#: includes/admin-settings.php:244
-msgid "Estado: Todo correcto"
-msgstr ""
-
 #. translators: %s: plugin name
-#: includes/admin-settings.php:329
+#: includes/admin-settings.php:258
 #, php-format
 msgid "Plugin: %s"
 msgstr ""
 
-#: includes/admin-settings.php:331
+#: includes/admin-settings.php:260
 msgid "Activo y funcionando."
 msgstr ""
 
-#: includes/admin-settings.php:331
+#: includes/admin-settings.php:260
 msgid "Plugin no detectado o inactivo."
 msgstr ""
 
 #. translators: %s: plugin name
-#: includes/admin-settings.php:333
+#: includes/admin-settings.php:262
 #, php-format
 msgid "Se recomienda instalar y activar el plugin %s."
 msgstr ""
 
-#: includes/admin-settings.php:340
+#: includes/admin-settings.php:269
 msgid "Página: Calendario"
 msgstr ""
 
-#: includes/admin-settings.php:342
+#: includes/admin-settings.php:271
 msgid "Crea una página con el shortcode [convoca_calendario]."
 msgstr ""
 
-#: includes/admin-settings.php:353
+#: includes/admin-settings.php:282
 #, php-format
 msgid "Detectada: %s"
 msgstr ""
 
-#: includes/admin-settings.php:354
+#: includes/admin-settings.php:283
 msgid "No se ha encontrado ninguna página con este shortcode."
 msgstr ""
 
 #: includes/admin-turno-rapido.php:35
 #: includes/admin-turno-rapido.php:36
-#: includes/admin-turno-rapido.php:158
-#: includes/class-admin-turnos-list-page.php:109
+#: includes/admin-turno-rapido.php:204
+#: includes/class-admin-turnos-list-page.php:117
 msgid "Añadir Turno Rápido"
 msgstr ""
 
-#: includes/admin-turno-rapido.php:86
+#: includes/admin-turno-rapido.php:117
 msgid "No tienes permisos para realizar esta acción."
 msgstr ""
 
-#: includes/admin-turno-rapido.php:132
-#: includes/rest-api.php:824
+#: includes/admin-turno-rapido.php:175
+#: includes/rest-api.php:863
 msgid "Turno creado correctamente."
 msgstr ""
 
-#: includes/admin-turno-rapido.php:140
+#: includes/admin-turno-rapido.php:183
 msgid "La sesión ha caducado. Vuelve a intentarlo."
 msgstr ""
 
-#: includes/admin-turno-rapido.php:141
+#: includes/admin-turno-rapido.php:184
 msgid "Faltan datos del turno."
 msgstr ""
 
-#: includes/admin-turno-rapido.php:142
+#: includes/admin-turno-rapido.php:185
+msgid "El estado del turno no es válido."
+msgstr ""
+
+#: includes/admin-turno-rapido.php:186
+#: includes/class-admin-turno-editor.php:376
+msgid "La fecha del turno no es válida."
+msgstr ""
+
+#: includes/admin-turno-rapido.php:187
+#: includes/class-admin-turno-editor.php:383
+msgid "La hora del turno no es válida."
+msgstr ""
+
+#: includes/admin-turno-rapido.php:188
 msgid "No se ha podido guardar el turno en la base de datos. Vuelve a intentarlo; si se repite, avisa a quien mantiene el sistema."
 msgstr ""
 
-#: includes/admin-turno-rapido.php:145
+#: includes/admin-turno-rapido.php:191
 msgid "No se ha podido crear el turno. Vuelve a intentarlo; si se repite, avisa a quien mantiene el sistema."
 msgstr ""
 
-#: includes/admin-turno-rapido.php:160
+#: includes/admin-turno-rapido.php:206
 msgid "Selecciona un día en el calendario para crear un turno sin pasar por la pantalla de edición estándar."
 msgstr ""
 
-#: includes/admin-turno-rapido.php:367
+#: includes/admin-turno-rapido.php:486
 #: includes/shortcodes.php:143
+msgid "Cerrar"
+msgstr ""
+
+#: includes/admin-turno-rapido.php:487
+#: includes/shortcodes.php:144
 msgid "Crear Nuevo Turno"
 msgstr ""
 
-#: includes/admin-turno-rapido.php:375
-#: includes/shortcodes.php:146
+#: includes/admin-turno-rapido.php:495
+#: includes/shortcodes.php:147
 msgid "Seleccionar Horario"
 msgstr ""
 
-#: includes/admin-turno-rapido.php:377
-#: includes/shortcodes.php:148
+#: includes/admin-turno-rapido.php:497
+#: includes/shortcodes.php:149
 msgid "Mañana (10-13h)"
 msgstr ""
 
-#: includes/admin-turno-rapido.php:378
-#: includes/shortcodes.php:149
+#: includes/admin-turno-rapido.php:498
+#: includes/shortcodes.php:150
 msgid "Tarde (17-20h)"
 msgstr ""
 
-#: includes/admin-turno-rapido.php:379
-#: includes/shortcodes.php:150
+#: includes/admin-turno-rapido.php:499
+#: includes/shortcodes.php:151
 msgid "Personalizado"
 msgstr ""
 
-#: includes/admin-turno-rapido.php:386
-#: includes/shortcodes.php:157
+#: includes/admin-turno-rapido.php:506
+#: includes/shortcodes.php:158
 msgid "Hora Inicio"
 msgstr ""
 
-#: includes/admin-turno-rapido.php:390
-#: includes/shortcodes.php:161
+#: includes/admin-turno-rapido.php:510
+#: includes/shortcodes.php:162
 msgid "Hora Fin"
 msgstr ""
 
-#: includes/admin-turno-rapido.php:397
+#: includes/admin-turno-rapido.php:517
 msgid "Estado Inicial"
 msgstr ""
 
-#: includes/admin-turno-rapido.php:408
-#: includes/class-admin-turnos-list.php:384
+#: includes/admin-turno-rapido.php:528
+#: includes/class-admin-turnos-list.php:381
 msgid "🛟 Necesita apoyo"
 msgstr ""
 
-#: includes/admin-turno-rapido.php:410
+#: includes/admin-turno-rapido.php:530
 msgid "Marca esto si el voluntario necesita acompañamiento (p.ej. no tiene llaves)."
 msgstr ""
 
-#: includes/admin-turno-rapido.php:414
-#: includes/shortcodes.php:187
+#: includes/admin-turno-rapido.php:534
+#: includes/shortcodes.php:188
 msgid "Cancelar"
 msgstr ""
 
-#: includes/admin-turno-rapido.php:415
-#: includes/shortcodes.php:188
+#: includes/admin-turno-rapido.php:535
+#: includes/shortcodes.php:189
 msgid "Guardar Turno"
 msgstr ""
 
@@ -539,24 +562,28 @@ msgstr ""
 msgid "Listado de voluntarios con el total de horas acumuladas desde turnos realizados."
 msgstr ""
 
-#: includes/Admin_Auditoria_Horas.php:75
-msgid "Horas Totales (meta)"
+#: includes/Admin_Auditoria_Horas.php:70
+msgid "«Recalcular» vuelve a sumar las horas aprobadas del libro de horas de esa persona y actualiza su total acreditado; antes de ejecutarlo se pide confirmación."
 msgstr ""
 
 #: includes/Admin_Auditoria_Horas.php:76
-msgid "Turnos Realizados"
+msgid "Horas acreditadas"
 msgstr ""
 
 #: includes/Admin_Auditoria_Horas.php:77
+msgid "Turnos Realizados"
+msgstr ""
+
+#: includes/Admin_Auditoria_Horas.php:78
 #: includes/class-admin-turnos-list.php:68
 msgid "Acciones"
 msgstr ""
 
-#: includes/Admin_Auditoria_Horas.php:122
+#: includes/Admin_Auditoria_Horas.php:123
 msgid "¿Recalcular horas? Esta acción escaneará todos los turnos realizados y actualizará el contador."
 msgstr ""
 
-#: includes/Admin_Auditoria_Horas.php:122
+#: includes/Admin_Auditoria_Horas.php:123
 msgid "Recalcular"
 msgstr ""
 
@@ -567,195 +594,204 @@ msgstr ""
 #: includes/class-admin-turno-editor.php:70
 #: includes/class-admin-turno-editor.php:78
 #: includes/class-admin-turno-editor.php:79
-#: includes/class-admin-turno-editor.php:162
-#: includes/cpt-turno.php:217
+#: includes/class-admin-turno-editor.php:161
+#: includes/cpt-turno.php:254
 msgid "Editar Turno"
 msgstr ""
 
 #: includes/class-admin-turno-editor.php:118
-#: includes/class-admin-turno-editor.php:318
-#: includes/cpt-turno.php:719
+#: includes/class-admin-turno-editor.php:340
+#: includes/cpt-turno.php:765
 msgid "No tienes permisos para editar este turno."
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:162
-#: includes/cpt-turno.php:216
+#: includes/class-admin-turno-editor.php:161
+#: includes/cpt-turno.php:253
 msgid "Nuevo Turno"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:176
+#: includes/class-admin-turno-editor.php:175
 msgid "Datos del Turno"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:180
+#: includes/class-admin-turno-editor.php:179
 #: includes/class-admin-turnos-list.php:62
-#: includes/privacidad-registro.php:124
+#: includes/privacidad-registro.php:116
 msgid "Fecha"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:185
+#: includes/class-admin-turno-editor.php:184
 msgid "Hora inicio"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:190
+#: includes/class-admin-turno-editor.php:189
 msgid "Hora fin"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:195
+#: includes/class-admin-turno-editor.php:194
 #: includes/class-admin-turnos-list.php:65
-#: includes/cpt-turno.php:622
-#: includes/cpt-turno.php:785
+#: includes/cpt-turno.php:668
+#: includes/cpt-turno.php:831
 msgid "Responsable"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:197
-#: includes/cpt-turno.php:489
-#: includes/cpt-turno.php:787
+#: includes/class-admin-turno-editor.php:213
+#: includes/cpt-turno.php:535
+#: includes/cpt-turno.php:833
 msgid "— Sin asignar —"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:213
+#: includes/class-admin-turno-editor.php:234
 msgid "Estado y Actividad"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:217
+#: includes/class-admin-turno-editor.php:238
 msgid "Estado del centro"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:219
-#: includes/cpt-turno.php:504
+#: includes/class-admin-turno-editor.php:240
+#: includes/cpt-turno.php:550
 msgid "🟡 Pendiente (Abierto)"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:220
-#: includes/cpt-turno.php:505
-#: includes/cpt-turno.php:1116
+#: includes/class-admin-turno-editor.php:241
+#: includes/cpt-turno.php:551
+#: includes/cpt-turno.php:1163
 msgid "🔵 Ocupado (Actividad)"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:221
-#: includes/class-admin-turnos-list.php:368
-#: includes/cpt-turno.php:506
-#: includes/cpt-turno.php:1117
+#: includes/class-admin-turno-editor.php:242
+#: includes/class-admin-turnos-list.php:364
+#: includes/cpt-turno.php:150
+#: includes/cpt-turno.php:552
+#: includes/cpt-turno.php:1164
 msgid "🔴 Cerrado"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:230
+#: includes/class-admin-turno-editor.php:243
+#: includes/class-admin-turnos-list.php:365
+#: includes/cpt-turno.php:156
+msgid "🟢 Cubierto"
+msgstr ""
+
+#: includes/class-admin-turno-editor.php:252
 msgid "Actividad"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:232
+#: includes/class-admin-turno-editor.php:254
 msgid "— Seleccionar —"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:241
+#: includes/class-admin-turno-editor.php:263
 msgid "Monitor/a"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:243
-#: includes/cpt-turno.php:529
+#: includes/class-admin-turno-editor.php:265
+#: includes/cpt-turno.php:575
 msgid "— Sin monitor —"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:257
+#: includes/class-admin-turno-editor.php:279
 msgid "🛟 Necesita apoyo (sin llaves / acompañamiento)"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:262
+#: includes/class-admin-turno-editor.php:284
 msgid "Seguimiento"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:266
+#: includes/class-admin-turno-editor.php:288
 msgid "Estado de asistencia"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:268
-#: includes/class-admin-turnos-list.php:374
-#: includes/cpt-turno.php:799
+#: includes/class-admin-turno-editor.php:290
+#: includes/class-admin-turnos-list.php:371
+#: includes/cpt-turno.php:845
 msgid "⏳ Pendiente"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:269
-#: includes/class-admin-turnos-list.php:375
-#: includes/cpt-turno.php:800
+#: includes/class-admin-turno-editor.php:291
+#: includes/class-admin-turnos-list.php:372
+#: includes/cpt-turno.php:846
 msgid "✅ Realizado"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:270
-#: includes/class-admin-turnos-list.php:376
-#: includes/cpt-turno.php:801
+#: includes/class-admin-turno-editor.php:292
+#: includes/class-admin-turnos-list.php:373
+#: includes/cpt-turno.php:847
 msgid "❌ No asistió"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:271
-#: includes/class-admin-turnos-list.php:377
-#: includes/cpt-turno.php:802
+#: includes/class-admin-turno-editor.php:293
+#: includes/class-admin-turnos-list.php:374
+#: includes/cpt-turno.php:848
 msgid "✅ Ausencia justificada"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:272
-#: includes/class-admin-turnos-list.php:378
-#: includes/cpt-turno.php:803
+#: includes/class-admin-turno-editor.php:294
+#: includes/class-admin-turnos-list.php:375
+#: includes/cpt-turno.php:849
 msgid "↩️ Cancelada con aviso"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:277
+#: includes/class-admin-turno-editor.php:299
 msgid "Fecha de aviso (cancelación con aviso)"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:279
+#: includes/class-admin-turno-editor.php:301
 msgid "Solo aplica si la ausencia es \"Cancelada con aviso\" (aviso previo ≥ 24 h)."
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:283
+#: includes/class-admin-turno-editor.php:305
 msgid "Motivo / justificación de la ausencia"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:290
+#: includes/class-admin-turno-editor.php:312
 msgid "Volver al listado"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:293
+#: includes/class-admin-turno-editor.php:315
 msgid "Guardar cambios"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:293
+#: includes/class-admin-turno-editor.php:315
 msgid "Crear turno"
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:311
+#: includes/class-admin-turno-editor.php:333
 msgid "Acceso denegado."
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:314
+#: includes/class-admin-turno-editor.php:336
 msgid "Nonce inválido."
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:320
+#: includes/class-admin-turno-editor.php:343
 msgid "No tienes permisos para crear turnos."
 msgstr ""
 
-#: includes/class-admin-turno-editor.php:366
+#: includes/class-admin-turno-editor.php:442
 #: includes/shortcodes.php:59
 msgid "Error al crear el turno."
 msgstr ""
 
 #: includes/class-admin-turnos-list-page.php:44
 #: includes/class-admin-turnos-list-page.php:45
-#: includes/class-admin-turnos-list-page.php:107
+#: includes/class-admin-turnos-list-page.php:115
 msgid "Turnos"
 msgstr ""
 
 #: includes/class-admin-turnos-list-page.php:70
-#: includes/cpt-turno.php:213
+#: includes/cpt-turno.php:250
 msgid "Todos los Turnos"
 msgstr ""
 
-#: includes/class-admin-turnos-list-page.php:123
+#: includes/class-admin-turnos-list-page.php:131
 msgid "📥 Exportar a CSV"
 msgstr ""
 
-#: includes/class-admin-turnos-list-page.php:130
+#: includes/class-admin-turnos-list-page.php:142
+#: includes/class-admin-turnos-list-page.php:143
+#: includes/class-admin-turnos-list-page.php:144
 msgid "Buscar turno..."
 msgstr ""
 
@@ -772,8 +808,8 @@ msgid "Apoyo"
 msgstr ""
 
 #: includes/class-admin-turnos-list.php:67
-#: includes/cpt-turno.php:623
-#: includes/cpt-turno.php:797
+#: includes/cpt-turno.php:669
+#: includes/cpt-turno.php:843
 msgid "Asistencia"
 msgstr ""
 
@@ -789,63 +825,65 @@ msgstr ""
 msgid "Seleccionar el turno #%d"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:210
+#: includes/class-admin-turnos-list.php:204
 msgid "Editar"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:217
+#: includes/class-admin-turnos-list.php:211
 msgid "✅ Marcar Realizado"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:218
+#: includes/class-admin-turnos-list.php:212
 msgid "❌ Marcar No asistió"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:219
+#: includes/class-admin-turnos-list.php:213
 msgid "✅ Marcar Ausencia justificada"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:220
+#: includes/class-admin-turnos-list.php:214
 msgid "↩️ Marcar Cancelada con aviso"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:363
+#: includes/class-admin-turnos-list.php:359
 msgid "Filtrar por estado"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:365
+#: includes/class-admin-turnos-list.php:361
 msgid "Todos los estados"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:366
+#: includes/class-admin-turnos-list.php:362
+#: includes/cpt-turno.php:138
 msgid "🟡 Pendiente"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:367
+#: includes/class-admin-turnos-list.php:363
+#: includes/cpt-turno.php:144
 msgid "🔵 Ocupado"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:371
+#: includes/class-admin-turnos-list.php:368
 msgid "Filtrar por asistencia"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:373
+#: includes/class-admin-turnos-list.php:370
 msgid "Todas asistencias"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:381
+#: includes/class-admin-turnos-list.php:378
 msgid "Filtrar por necesidad de apoyo"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:383
+#: includes/class-admin-turnos-list.php:380
 msgid "Apoyo: Todos"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:385
+#: includes/class-admin-turnos-list.php:382
 msgid "Sin apoyo"
 msgstr ""
 
-#: includes/class-admin-turnos-list.php:388
+#: includes/class-admin-turnos-list.php:385
 msgid "Filtrar"
 msgstr ""
 
@@ -853,265 +891,289 @@ msgstr ""
 msgid "No hay personas asignables: ningún módulo las aporta. La gestión de personas y las horas las aporta Convoca Members."
 msgstr ""
 
-#: includes/cpt-turno.php:206
+#: includes/cpt-turno.php:243
 msgctxt "Post Type General Name"
 msgid "Turnos"
 msgstr ""
 
-#: includes/cpt-turno.php:207
+#: includes/cpt-turno.php:244
 msgctxt "Post Type Singular Name"
 msgid "Turno"
 msgstr ""
 
-#: includes/cpt-turno.php:208
+#: includes/cpt-turno.php:245
 msgid "Turnos Centro"
 msgstr ""
 
-#: includes/cpt-turno.php:209
-#: includes/cpt-turno.php:226
-#: includes/privacidad-registro.php:116
+#: includes/cpt-turno.php:246
+#: includes/cpt-turno.php:263
+#: includes/privacidad-registro.php:108
 msgid "Turno"
 msgstr ""
 
-#: includes/cpt-turno.php:210
+#: includes/cpt-turno.php:247
 msgid "Archivo de Turnos"
 msgstr ""
 
-#: includes/cpt-turno.php:211
+#: includes/cpt-turno.php:248
 msgid "Atributos de Turno"
 msgstr ""
 
-#: includes/cpt-turno.php:212
+#: includes/cpt-turno.php:249
 msgid "Turno Padre:"
 msgstr ""
 
-#: includes/cpt-turno.php:214
+#: includes/cpt-turno.php:251
 msgid "Añadir Nuevo Turno"
 msgstr ""
 
-#: includes/cpt-turno.php:215
+#: includes/cpt-turno.php:252
 msgid "Añadir Nuevo"
 msgstr ""
 
-#: includes/cpt-turno.php:218
+#: includes/cpt-turno.php:255
 msgid "Actualizar Turno"
 msgstr ""
 
-#: includes/cpt-turno.php:219
+#: includes/cpt-turno.php:256
 msgid "Ver Turno"
 msgstr ""
 
-#: includes/cpt-turno.php:220
+#: includes/cpt-turno.php:257
 msgid "Ver Turnos"
 msgstr ""
 
-#: includes/cpt-turno.php:221
+#: includes/cpt-turno.php:258
 msgid "Buscar Turno"
 msgstr ""
 
-#: includes/cpt-turno.php:222
+#: includes/cpt-turno.php:259
 msgid "No encontrado"
 msgstr ""
 
-#: includes/cpt-turno.php:223
+#: includes/cpt-turno.php:260
 msgid "No encontrado en la Papelera"
 msgstr ""
 
-#: includes/cpt-turno.php:227
+#: includes/cpt-turno.php:264
 msgid "Turnos de apertura del centro social"
 msgstr ""
 
-#: includes/cpt-turno.php:279
+#: includes/cpt-turno.php:316
 msgid "Actividades"
 msgstr ""
 
-#: includes/cpt-turno.php:457
+#: includes/cpt-turno.php:503
 msgid "Opciones de Turno"
 msgstr ""
 
-#: includes/cpt-turno.php:487
+#: includes/cpt-turno.php:533
 msgid "👤 Responsable Asignado:"
 msgstr ""
 
-#: includes/cpt-turno.php:502
+#: includes/cpt-turno.php:548
 msgid "Estado del Centro:"
 msgstr ""
 
-#: includes/cpt-turno.php:510
+#: includes/cpt-turno.php:556
 msgid "Actividad:"
 msgstr ""
 
-#: includes/cpt-turno.php:514
+#: includes/cpt-turno.php:560
 msgid "— Seleccionar Actividad —"
 msgstr ""
 
-#: includes/cpt-turno.php:525
+#: includes/cpt-turno.php:571
 msgid "Gestiona actividades desde el menú lateral."
 msgstr ""
 
-#: includes/cpt-turno.php:527
+#: includes/cpt-turno.php:573
 msgid "Monitor/a:"
 msgstr ""
 
-#: includes/cpt-turno.php:540
+#: includes/cpt-turno.php:586
 msgid "Asigna un usuario con rol monitor_actividad."
 msgstr ""
 
-#: includes/cpt-turno.php:644
+#: includes/cpt-turno.php:690
 msgid "Sin asignar"
 msgstr ""
 
-#: includes/cpt-turno.php:654
+#: includes/cpt-turno.php:700
 msgid "<span class=\"badge-cst badge-pending\">⏳ Pendiente</span>"
 msgstr ""
 
-#: includes/cpt-turno.php:655
+#: includes/cpt-turno.php:701
 msgid "<span class=\"badge-cst badge-success\">✅ Realizado</span>"
 msgstr ""
 
-#: includes/cpt-turno.php:656
+#: includes/cpt-turno.php:702
 msgid "<span class=\"badge-cst badge-danger\">❌ No asistió</span>"
 msgstr ""
 
-#: includes/cpt-turno.php:657
+#: includes/cpt-turno.php:703
 msgid "<span class=\"badge-cst badge-info\">✅ Ausencia justificada</span>"
 msgstr ""
 
-#: includes/cpt-turno.php:658
+#: includes/cpt-turno.php:704
 msgid "<span class=\"badge-cst badge-info\">↩️ Cancelada con aviso</span>"
 msgstr ""
 
-#: includes/cpt-turno.php:727
+#: includes/cpt-turno.php:773
 msgid "Estado de asistencia no válido."
 msgstr ""
 
-#: includes/cpt-turno.php:732
+#: includes/cpt-turno.php:778
 msgid "No se puede marcar como realizado un turno sin responsable asignado."
 msgstr ""
 
-#: includes/cpt-turno.php:752
+#: includes/cpt-turno.php:798
 msgid "Error al procesar la asistencia."
 msgstr ""
 
-#: includes/cpt-turno.php:938
+#: includes/cpt-turno.php:984
 msgid "No tienes permisos para exportar los turnos."
 msgstr ""
 
-#: includes/cpt-turno.php:1037
-#: includes/cpt-turno.php:1038
+#: includes/cpt-turno.php:1083
+#: includes/cpt-turno.php:1084
 msgid "Generar Turnos"
 msgstr ""
 
 #. translators: %d: number of shifts duplicated
-#: includes/cpt-turno.php:1053
+#: includes/cpt-turno.php:1099
 #, php-format
 msgid "Se han duplicado %d turnos."
 msgstr ""
 
 #. translators: %d: number of shifts generated
-#: includes/cpt-turno.php:1064
+#: includes/cpt-turno.php:1110
 #, php-format
 msgid "Se han generado %d turnos nuevos."
 msgstr ""
 
-#: includes/cpt-turno.php:1071
+#: includes/cpt-turno.php:1117
 msgid "Generador de Turnos"
 msgstr ""
 
-#: includes/cpt-turno.php:1074
+#: includes/cpt-turno.php:1120
 msgid "Duplicar semana anterior"
 msgstr ""
 
-#: includes/cpt-turno.php:1075
+#: includes/cpt-turno.php:1121
 msgid "Copia todos los turnos de los últimos 7 días y los reprograma exactamente una semana después, dejándolos pendientes."
 msgstr ""
 
-#: includes/cpt-turno.php:1079
+#: includes/cpt-turno.php:1125
 msgid "Duplicar Semana Anterior"
 msgstr ""
 
-#: includes/cpt-turno.php:1084
+#: includes/cpt-turno.php:1130
 msgid "Crear semana tipo"
 msgstr ""
 
-#: includes/cpt-turno.php:1091
+#: includes/cpt-turno.php:1137
 msgid "Fecha del Lunes"
 msgstr ""
 
-#: includes/cpt-turno.php:1095
+#: includes/cpt-turno.php:1141
 msgid "Configuración diaria"
 msgstr ""
 
-#: includes/cpt-turno.php:1099
+#: includes/cpt-turno.php:1145
 msgid "Lunes"
 msgstr ""
 
-#: includes/cpt-turno.php:1100
+#: includes/cpt-turno.php:1146
 msgid "Martes"
 msgstr ""
 
-#: includes/cpt-turno.php:1101
+#: includes/cpt-turno.php:1147
 msgid "Miércoles"
 msgstr ""
 
-#: includes/cpt-turno.php:1102
+#: includes/cpt-turno.php:1148
 msgid "Jueves"
 msgstr ""
 
-#: includes/cpt-turno.php:1103
+#: includes/cpt-turno.php:1149
 msgid "Viernes"
 msgstr ""
 
-#: includes/cpt-turno.php:1104
+#: includes/cpt-turno.php:1150
 msgid "Sábado"
 msgstr ""
 
-#: includes/cpt-turno.php:1105
+#: includes/cpt-turno.php:1151
 msgid "Domingo"
 msgstr ""
 
-#. translators: %d: número de día
-#: includes/cpt-turno.php:1114
+#. translators: %s: nombre del día
+#: includes/cpt-turno.php:1158
+#, php-format
+msgid "Hora inicio del %s"
+msgstr ""
+
+#. translators: %s: nombre del día
+#: includes/cpt-turno.php:1160
+#, php-format
+msgid "Hora fin del %s"
+msgstr ""
+
+#. translators: %s: nombre del día
+#: includes/cpt-turno.php:1161
 #, php-format
 msgid "Estado del día %d"
 msgstr ""
 
 #. translators: %d: número de día
-#: includes/cpt-turno.php:1115
+#: includes/cpt-turno.php:1162
 msgid "🟡 Pendiente (Disponible)"
 msgstr ""
 
-#: includes/cpt-turno.php:1122
+#. translators: %s: nombre del día
+#: includes/cpt-turno.php:1168
+#, php-format
+msgid "Actividad del %s"
+msgstr ""
+
+#: includes/cpt-turno.php:1171
 msgid "— Actividad —"
 msgstr ""
 
-#: includes/cpt-turno.php:1132
+#. translators: %s: nombre del día
+#: includes/cpt-turno.php:1184
+#, php-format
+msgid "Monitor/a del %s"
+msgstr ""
+
+#: includes/cpt-turno.php:1186
 msgid "— Monitor/a —"
 msgstr ""
 
-#: includes/cpt-turno.php:1161
+#: includes/cpt-turno.php:1212
 msgid "Generar Semana"
 msgstr ""
 
-#: includes/cpt-turno.php:1167
+#: includes/cpt-turno.php:1218
 msgid "Exportar datos (Copias de Seguridad / Estadísticas)"
 msgstr ""
 
-#: includes/cpt-turno.php:1168
+#: includes/cpt-turno.php:1219
 msgid "Descarga un archivo CSV con el historial completo de turnos, estados y voluntarios asignados. Ideal para guardar estadísticas antes de desinstalar el plugin o limpiar el calendario."
 msgstr ""
 
-#: includes/cpt-turno.php:1172
+#: includes/cpt-turno.php:1223
 msgid "Exportar historial a CSV"
 msgstr ""
 
-#: includes/cpt-turno.php:1471
-#: includes/cpt-turno.php:1483
+#: includes/cpt-turno.php:1522
+#: includes/cpt-turno.php:1534
 msgid "URL de Información"
 msgstr ""
 
-#: includes/cpt-turno.php:1473
-#: includes/cpt-turno.php:1486
+#: includes/cpt-turno.php:1524
+#: includes/cpt-turno.php:1537
 msgid "Enlace a la entrada del blog o página con más información e inscripciones."
 msgstr ""
 
@@ -1126,8 +1188,8 @@ msgid "Hola %1$s,\\n\\nTe recordamos que tienes un turno asignado para abrir el 
 msgstr ""
 
 #: includes/importador.php:76
-#: includes/importador.php:546
-#: includes/importador.php:617
+#: includes/importador.php:569
+#: includes/importador.php:640
 msgid "No tienes permiso para importar turnos."
 msgstr ""
 
@@ -1166,47 +1228,53 @@ msgstr ""
 msgid "No encuentro a la persona «%2$s» para el %1$s: usa el usuario, el correo o el número."
 msgstr ""
 
+#. translators: 1: papel (responsable o monitor), 2: valor leído.
+#: includes/importador.php:350
+#, php-format
+msgid "La persona «%2$s» existe pero no es asignable como %1$s: no está en la lista de personas asignables."
+msgstr ""
+
 #. translators: %s: fecha de la fila.
-#: includes/importador.php:358
+#: includes/importador.php:381
 #, php-format
 msgid "No se ha podido crear el turno del %s."
 msgstr ""
 
-#: includes/importador.php:558
+#: includes/importador.php:581
 msgid "Importar turnos desde una plantilla"
 msgstr ""
 
 #. translators: 1: turnos creados, 2: turnos repetidos.
-#: includes/importador.php:566
+#: includes/importador.php:589
 #, php-format
 msgid "Importación terminada: %1$d turnos creados y %2$d repetidos (no se han duplicado)."
 msgstr ""
 
-#: includes/importador.php:575
+#: includes/importador.php:598
 msgid "Estas filas no se han podido usar:"
 msgstr ""
 
-#: includes/importador.php:585
+#: includes/importador.php:608
 msgid "Descarga la plantilla, rellénala en Excel (o en una hoja de cálculo) y súbela aquí. Excel guarda en el formato que se lee aquí tal cual: «Guardar como» → CSV."
 msgstr ""
 
-#: includes/importador.php:588
+#: includes/importador.php:611
 msgid "Descargar la plantilla"
 msgstr ""
 
-#: includes/importador.php:597
+#: includes/importador.php:620
 msgid "Plantilla rellena"
 msgstr ""
 
-#: includes/importador.php:601
+#: includes/importador.php:624
 msgid "Columnas: fecha, hora_inicio, hora_fin, actividad, monitor, responsable, estado, apoyo. La actividad y las personas pueden ir por nombre o por número."
 msgstr ""
 
-#: includes/importador.php:606
+#: includes/importador.php:629
 msgid "Importar los turnos"
 msgstr ""
 
-#: includes/importador.php:631
+#: includes/importador.php:654
 msgid "No ha llegado ningún fichero. Elige la plantilla rellena antes de pulsar el botón."
 msgstr ""
 
@@ -1239,31 +1307,47 @@ msgstr ""
 msgid "Convoca Shifts — registro de actividad"
 msgstr ""
 
+#: includes/privacidad-registro.php:135
+msgid "Falta sin justificar en el turno"
+msgstr ""
+
+#: includes/privacidad-registro.php:139
+msgid "Fecha de la falta"
+msgstr ""
+
 #: includes/rest-api.php:49
 #: includes/rest-api.php:64
 #: includes/rest-api.php:79
 msgid "Lo siento, no tienes permisos para realizar esta acción."
 msgstr ""
 
-#: includes/rest-api.php:520
+#: includes/rest-api.php:474
+msgid "No puedes liberar un turno que ya tiene asistencia registrada."
+msgstr ""
+
+#: includes/rest-api.php:483
+msgid "No puedes liberar un turno que ya ha pasado."
+msgstr ""
+
+#: includes/rest-api.php:553
 msgid "Turno liberado con éxito."
 msgstr ""
 
-#: includes/rest-api.php:654
-#: includes/rest-api.php:838
-#: includes/shortcodes.php:524
+#: includes/rest-api.php:687
+#: includes/rest-api.php:877
+#: includes/shortcodes.php:548
 msgid "a las"
 msgstr ""
 
-#: includes/rest-api.php:681
+#: includes/rest-api.php:715
 msgid "¡Te has apuntado al turno del "
 msgstr ""
 
-#: includes/rest-api.php:756
+#: includes/rest-api.php:795
 msgid "Próximo turno sin cubrir: "
 msgstr ""
 
-#: includes/rest-api.php:764
+#: includes/rest-api.php:803
 msgid "¡Todos los turnos están cubiertos! 🎉"
 msgstr ""
 
@@ -1291,101 +1375,115 @@ msgstr ""
 msgid "Aún no hay turnos definidos para esta vista."
 msgstr ""
 
-#: includes/shortcodes.php:82
+#: includes/shortcodes.php:83
 msgid "Este es el cuadrante actual. Si eres voluntario/a, inicia sesión para apuntarte a un turno."
 msgstr ""
 
-#: includes/shortcodes.php:83
+#: includes/shortcodes.php:84
 msgid "Ir a Acceso"
 msgstr ""
 
-#: includes/shortcodes.php:88
+#: includes/shortcodes.php:89
 msgid "Tu cuenta está pendiente de aprobación. Podrás apuntarte a turnos en cuanto un administrador te active."
 msgstr ""
 
-#: includes/shortcodes.php:171
+#: includes/shortcodes.php:172
 msgid "Pendiente"
 msgstr ""
 
-#: includes/shortcodes.php:172
+#: includes/shortcodes.php:173
 msgid "Cerrado"
 msgstr ""
 
-#: includes/shortcodes.php:176
+#: includes/shortcodes.php:177
 msgid "Pendiente (Disponible para voluntarios)"
 msgstr ""
 
-#: includes/shortcodes.php:183
+#: includes/shortcodes.php:184
 msgid "Necesita apoyo"
 msgstr ""
 
-#: includes/shortcodes.php:217
+#: includes/shortcodes.php:218
 msgid "Me apunto al siguiente turno libre"
 msgstr ""
 
-#: includes/shortcodes.php:239
+#: includes/shortcodes.php:240
+#: includes/shortcodes.php:291
 msgid "No se ha podido cargar el turno. Recarga la página e inténtalo de nuevo."
 msgstr ""
 
-#: includes/shortcodes.php:243
+#: includes/shortcodes.php:244
 msgid "¿Te apuntas a este turno? Serás responsable de abrir el centro."
 msgstr ""
 
-#: includes/shortcodes.php:247
+#: includes/shortcodes.php:248
+#: includes/shortcodes.php:268
 msgid "Buscando turno…"
 msgstr ""
 
-#: includes/shortcodes.php:267
+#: includes/shortcodes.php:261
+msgid "No hay turnos libres próximos."
+msgstr ""
+
+#: includes/shortcodes.php:264
+msgid "¿Te apuntas al siguiente turno? "
+msgstr ""
+
+#: includes/shortcodes.php:264
+msgid "Serás responsable de abrir el centro."
+msgstr ""
+
+#: includes/shortcodes.php:285
 msgid "No se ha podido apuntar el turno. Inténtalo de nuevo."
 msgstr ""
 
-#: includes/shortcodes.php:347
+#: includes/shortcodes.php:371
 #, php-format
 msgid "La semana que viene hay %1$d turnos sin cubrir de %2$d en total."
 msgstr ""
 
-#: includes/shortcodes.php:348
+#: includes/shortcodes.php:372
 #, php-format
 msgid "Esta semana hay %1$d turnos sin cubrir de %2$d en total."
 msgstr ""
 
-#: includes/shortcodes.php:352
+#: includes/shortcodes.php:376
 msgid "No hay turnos definidos para la semana que viene."
 msgstr ""
 
-#: includes/shortcodes.php:352
+#: includes/shortcodes.php:376
 msgid "No hay turnos definidos para esta semana."
 msgstr ""
 
-#: includes/shortcodes.php:392
+#: includes/shortcodes.php:416
 msgid "Huecos libres:"
 msgstr ""
 
-#: includes/shortcodes.php:437
+#: includes/shortcodes.php:461
 msgid "Lleva tus turnos a tu calendario"
 msgstr ""
 
-#: includes/shortcodes.php:438
+#: includes/shortcodes.php:462
 msgid "Pega esta dirección en tu calendario (en Google Calendar: «Otros calendarios» → «Suscribirse desde una URL») y tus turnos aparecerán y se actualizarán solos cuando haya cambios."
 msgstr ""
 
-#: includes/shortcodes.php:440
+#: includes/shortcodes.php:464
 msgid "Descargar el calendario (.ics)"
 msgstr ""
 
-#: includes/shortcodes.php:441
+#: includes/shortcodes.php:465
 msgid "Esta dirección es personal: no la compartas. Quien la tenga puede ver tus turnos."
 msgstr ""
 
-#: includes/shortcodes.php:489
+#: includes/shortcodes.php:513
 msgid "No hay turnos próximos programados."
 msgstr ""
 
-#: includes/shortcodes.php:513
+#: includes/shortcodes.php:537
 msgid "Sin cubrir"
 msgstr ""
 
-#: includes/shortcodes.php:522
+#: includes/shortcodes.php:546
 msgid "sin hora fijada"
 msgstr ""
 
@@ -1412,4 +1510,8 @@ msgstr ""
 
 #: includes/widgets.php:194
 msgid "Cantidad de turnos:"
+msgstr ""
+
+#: includes/cpt-turno.php:1423
+msgid "La persona elegida como monitor/a no está en la lista de personas asignables."
 msgstr ""

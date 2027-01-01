@@ -76,7 +76,15 @@ class Admin_Turnos_List_Page {
 	public function redirect_native_list(): void {
 		global $typenow;
 		if ( $typenow === 'centro_turno' && ! isset( $_GET['page'] ) ) {
-			wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&page=convoca-shifts-turnos-list' ) );
+			// Se conservan los avisos de la redirección (issue #108): sin esto, crear un turno con
+			// Turno Rápido redirigía aquí y el `convoca_shifts_msg=created` se perdía por el camino.
+			$destino = admin_url( 'edit.php?post_type=centro_turno&page=convoca-shifts-turnos-list' );
+			foreach ( array( 'convoca_shifts_msg', 'convoca_shifts_err' ) as $clave ) {
+				if ( isset( $_GET[ $clave ] ) ) {
+					$destino = add_query_arg( $clave, sanitize_key( wp_unslash( (string) $_GET[ $clave ] ) ), $destino );
+				}
+			}
+			wp_safe_redirect( $destino );
 			exit;
 		}
 	}
@@ -114,10 +122,12 @@ class Admin_Turnos_List_Page {
 			// Exportar los turnos a CSV (issue #13). El exportador existía desde hace tiempo
 			// —`convoca_shifts_exportar_csv_turnos()`, enganchado a `admin_init`— pero **no tenía botón en
 			// ninguna pantalla**: la promesa de la web existía en el código y no había forma de usarla. Va
-			// aquí, con su nonce y el mismo nombre de acción que espera el manejador.
+			// aquí, con su nonce y el mismo nombre de acción que espera el manejador. El campo lleva nombre
+			// propio (`convoca_shifts_exportar_nonce`): el `_wpnonce` por defecto duplicaba el id que pinta
+			// `WP_List_Table::display()` (shifts#125).
 			?>
 			<form method="post" action="" style="display:inline-block;margin:0 0 12px;">
-				<?php wp_nonce_field( 'convoca_shifts_exportar_csv_action' ); ?>
+				<?php wp_nonce_field( 'convoca_shifts_exportar_csv_action', 'convoca_shifts_exportar_nonce' ); ?>
 				<input type="hidden" name="convoca_shifts_action" value="exportar_csv">
 				<button type="submit" class="convoca-btn convoca-btn-outline">
 					<?php esc_html_e( '📥 Exportar a CSV', 'convoca-shifts' ); ?>
@@ -127,7 +137,14 @@ class Admin_Turnos_List_Page {
 			<form method="get">
 				<input type="hidden" name="post_type" value="centro_turno">
 				<input type="hidden" name="page" value="convoca-shifts-turnos-list">
-				<?php $table->search_box( __( 'Buscar turno...', 'convoca-shifts' ), 'search_id' ); ?>
+				<?php
+				$convoca_busqueda = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['s'] ) ) : '';
+				?>
+				<p class="search-box">
+					<label class="screen-reader-text" for="search_id"><?php esc_html_e( 'Buscar turno...', 'convoca-shifts' ); ?></label>
+					<input type="search" id="search_id" name="s" value="<?php echo esc_attr( $convoca_busqueda ); ?>" aria-label="<?php esc_attr_e( 'Buscar turno...', 'convoca-shifts' ); ?>">
+					<button type="submit" class="button"><?php esc_html_e( 'Buscar turno...', 'convoca-shifts' ); ?></button>
+				</p>
 				<?php $table->display(); ?>
 			</form>
 		</div>

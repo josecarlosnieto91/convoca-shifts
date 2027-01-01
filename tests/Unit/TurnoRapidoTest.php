@@ -209,6 +209,37 @@ final class TurnoRapidoTest extends TestCase {
 	/**
 	 * Se pone en la pantalla del listado de turnos.
 	 */
+	/**
+	 * Validación del alta rápida en servidor (issue #99): estado en lista blanca, fecha y horas.
+	 */
+	public function test_la_validacion_del_alta_rapida(): void {
+		$this->assertNull( \Convoca\Shifts\convoca_shifts_quick_add_validar( '2027-02-15', '10:00', '13:00', 'abierto_disponible' ) );
+		$this->assertSame( 'estado_invalido', \Convoca\Shifts\convoca_shifts_quick_add_validar( '2027-02-15', '10:00', '13:00', 'cualquiera' ) );
+		$this->assertSame( 'fecha_invalida', \Convoca\Shifts\convoca_shifts_quick_add_validar( '2027-02-30', '10:00', '13:00', 'abierto_disponible' ) );
+		$this->assertSame( 'fecha_invalida', \Convoca\Shifts\convoca_shifts_quick_add_validar( 'mañana', '10:00', '13:00', 'cerrado' ) );
+		$this->assertSame( 'hora_invalida', \Convoca\Shifts\convoca_shifts_quick_add_validar( '2027-02-15', '25:00', '13:00', 'cerrado' ) );
+		$this->assertSame( 'hora_invalida', \Convoca\Shifts\convoca_shifts_quick_add_validar( '2027-02-15', '10:00', '', 'cerrado' ) );
+	}
+
+	/**
+	 * Si la inserción falla (devuelve 0), el alta rápida NO anuncia éxito ni registra actividad (issue #99).
+	 */
+	public function test_el_alta_rapida_con_fallo_de_insercion_no_dice_que_ha_creado(): void {
+		$raiz   = dirname( __DIR__, 2 );
+		$script = 'function wp_safe_redirect( $u ) { echo "REDIR:" . $u . "\\n"; return true; }'
+			. ' $_POST = array( "convoca_shifts_quick_add_nonce" => "x", "convoca_shifts_date" => "2027-02-15", "convoca_shifts_h_start" => "10:00", "convoca_shifts_h_end" => "13:00", "convoca_shifts_estado" => "abierto_disponible" );'
+			. ' $GLOBALS["_sh_nonce_ok"] = true;'
+			. ' require ' . var_export( $raiz . '/tests/bootstrap.php', true ) . ';'
+			. ' $GLOBALS["_sh_insert_error"] = true;'
+			. ' Convoca\Shifts\convoca_shifts_process_quick_add_turno();';
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- subproceso aislado: el manejador termina con exit.
+		$salida = (string) shell_exec( 'php -r ' . escapeshellarg( $script ) . ' 2>&1' );
+
+		$this->assertStringContainsString( 'convoca_shifts_msg=error', $salida, 'redirige con error' );
+		$this->assertStringContainsString( 'convoca_shifts_err=db_insert_error', $salida );
+		$this->assertStringNotContainsString( 'convoca_shifts_msg=created', $salida, 'no anuncia éxito falso' );
+	}
+
 	private function en_el_listado(): void {
 		$GLOBALS['_sh_pantalla'] = (object) array( 'id' => 'edit-centro_turno' );
 	}

@@ -31,7 +31,8 @@ final class SalidaEnPantallaTest extends TestCase {
 	public function test_el_proximo_libre_se_pinta_como_texto(): void {
 		$fuente = $this->fuente( 'assets/js/calendario.js' );
 
-		$this->assertStringContainsString( ".convoca-shifts-proximo-libre').text(response.texto", $fuente );
+		$this->assertStringContainsString( ".text(response.texto", $fuente );
+		$this->assertStringContainsString( "'.convoca-shifts-proximo-libre'", $fuente );
 		$this->assertStringNotContainsString( ".convoca-shifts-proximo-libre').html(", $fuente );
 	}
 

@@ -257,6 +257,36 @@ final class ImportadorVolcadoTest extends TestCase {
 	}
 
 	/**
+	 * Un usuario que existe en WordPress pero no es asignable (no está en la lista de personas) se rechaza
+	 * con error, como el que no existe, y no crea el turno (issue #95, resto de #88).
+	 */
+	public function test_persona_que_existe_pero_no_es_asignable(): void {
+		$GLOBALS['_wp_stores']['usuarios'][9] = (object) array(
+			'ID'           => 9,
+			'user_login'   => 'admin',
+			'user_email'   => 'admin@example.test',
+			'display_name' => 'Admin',
+			'first_name'   => 'Admin',
+		);
+		$this->aportar_persona( 7 );
+
+		$r = \Convoca\Shifts\Importador::importar(
+			array(
+				array(
+					'fecha'       => '2026-11-05',
+					'hora_inicio' => '17:00',
+					'hora_fin'    => '21:00',
+					'responsable' => 'admin',
+				),
+			)
+		);
+
+		$this->assertSame( 0, $r['creados'], 'un usuario no asignable no crea el turno' );
+		$this->assertNotEmpty( $r['errores'] );
+		$this->assertStringContainsString( 'admin', $r['errores'][0] );
+	}
+
+	/**
 	 * La persona se resuelve por número, por usuario y por correo.
 	 */
 	public function test_persona_por_numero_usuario_o_correo(): void {

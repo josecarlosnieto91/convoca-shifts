@@ -95,6 +95,8 @@ delete_option( 'convoca_shifts_ventana_dias' );
 // quedan, como dice el comentario de siempre.
 \delete_metadata( 'user', 0, '_convoca_no_shows', '', true );
 \delete_metadata( 'user', 0, '_convoca_shifts_ics_secreto', '', true );
+// La marca de «aviso de rol descartado» la escribe el propio plugin (convoca-shifts.php, issue #98).
+\delete_metadata( 'user', 0, '_convoca_shifts_role_notice_dismissed', '', true );
 
 // 5. Limpiar las tareas programadas.
 // Antes solo se quitaba la de cada hora, y una sola vez (wp_unschedule_event con la marca de

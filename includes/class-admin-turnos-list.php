@@ -106,8 +106,10 @@ class Admin_Turnos_List extends \WP_List_Table {
 	 */
 	protected function column_fecha( $item ): string {
 		$fecha = get_post_meta( $item->ID, '_fecha_inicio', true );
-		if ( $fecha ) {
-			return esc_html( (string) wp_date( 'd/m/Y', (int) strtotime( (string) $fecha ) ) );
+		// La meta está en hora local del sitio: se pinta tal cual (issue #93).
+		$dt = $fecha ? convoca_shifts_fecha_local( (string) $fecha ) : null;
+		if ( $dt ) {
+			return esc_html( $dt->format( 'd/m/Y' ) );
 		}
 		return '—';
 	}
@@ -120,8 +122,9 @@ class Admin_Turnos_List extends \WP_List_Table {
 	protected function column_hora( $item ): string {
 		$fecha_ini = get_post_meta( $item->ID, '_fecha_inicio', true );
 		$hora_fin  = get_post_meta( $item->ID, '_hora_fin', true );
-		if ( $fecha_ini ) {
-			$hora_ini = (string) wp_date( 'H:i', (int) strtotime( (string) $fecha_ini ) );
+		$dt        = $fecha_ini ? convoca_shifts_fecha_local( (string) $fecha_ini ) : null;
+		if ( $dt ) {
+			$hora_ini = $dt->format( 'H:i' );
 			return $hora_fin ? esc_html( "$hora_ini - $hora_fin" ) : esc_html( $hora_ini );
 		}
 		return '—';
@@ -133,19 +136,10 @@ class Admin_Turnos_List extends \WP_List_Table {
 	 * @param \WP_Post $item Row item (WP_Post from WP_Query).
 	 */
 	protected function column_estado( $item ): string {
-		$estado = get_post_meta( $item->ID, '_estado', true );
-		$badges = array(
-			'abierto_disponible' => 'convoca-badge--warning',
-			'abierto_ocupado'    => 'convoca-badge--info',
-			'cerrado'            => 'convoca-badge--error',
-		);
-		$labels = array(
-			'abierto_disponible' => '🟡 Pendiente',
-			'abierto_ocupado'    => '🔵 Ocupado',
-			'cerrado'            => '🔴 Cerrado',
-		);
-		$class  = $badges[ $estado ] ?? 'convoca-badge--info';
-		$label  = $labels[ $estado ] ?? $estado;
+		$estado  = (string) get_post_meta( $item->ID, '_estado', true );
+		$estados = convoca_shifts_estados_turno();
+		$class   = $estados[ $estado ]['badge'] ?? 'convoca-badge--info';
+		$label   = $estados[ $estado ]['label'] ?? $estado;
 		return '<span class="convoca-badge ' . esc_attr( $class ) . '">' . esc_html( $label ) . '</span>';
 	}
 
@@ -348,7 +342,9 @@ class Admin_Turnos_List extends \WP_List_Table {
 			)
 		);
 
-		$this->_column_headers = array( $this->get_columns(), array(), $this->get_sortable_columns() );
+		// La cuarta entrada es la columna primaria (issue #113): sin ella WordPress no marca ninguna
+		// celda como `column-primary` y en móvil el listado se queda en la casilla de selección.
+		$this->_column_headers = array( $this->get_columns(), array(), $this->get_sortable_columns(), 'fecha' );
 	}
 
 	public function extra_tablenav( $which ): void {
@@ -366,6 +362,7 @@ class Admin_Turnos_List extends \WP_List_Table {
 				<option value="abierto_disponible" <?php selected( $filter_estado, 'abierto_disponible' ); ?>><?php esc_html_e( '🟡 Pendiente', 'convoca-shifts' ); ?></option>
 				<option value="abierto_ocupado" <?php selected( $filter_estado, 'abierto_ocupado' ); ?>><?php esc_html_e( '🔵 Ocupado', 'convoca-shifts' ); ?></option>
 				<option value="cerrado" <?php selected( $filter_estado, 'cerrado' ); ?>><?php esc_html_e( '🔴 Cerrado', 'convoca-shifts' ); ?></option>
+				<option value="cubierto" <?php selected( $filter_estado, 'cubierto' ); ?>><?php esc_html_e( '🟢 Cubierto', 'convoca-shifts' ); ?></option>
 			</select>
 
 			<label class="screen-reader-text" for="filter_asistencia"><?php esc_html_e( 'Filtrar por asistencia', 'convoca-shifts' ); ?></label>

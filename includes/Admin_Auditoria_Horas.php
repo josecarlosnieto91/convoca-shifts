@@ -67,12 +67,13 @@ class Admin_Auditoria_Horas {
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Auditoría de Horas - Voluntariado', 'convoca-shifts' ); ?></h1>
 			<p><?php esc_html_e( 'Listado de voluntarios con el total de horas acumuladas desde turnos realizados.', 'convoca-shifts' ); ?></p>
+			<p><?php esc_html_e( '«Recalcular» vuelve a sumar las horas aprobadas del libro de horas de esa persona y actualiza su total acreditado; antes de ejecutarlo se pide confirmación.', 'convoca-shifts' ); ?></p>
 			<table class="wp-list-table widefat fixed striped">
 				<thead>
 					<tr>
 						<th><?php esc_html_e( 'Usuario', 'convoca-shifts' ); ?></th>
 						<th><?php esc_html_e( 'Email', 'convoca-shifts' ); ?></th>
-						<th><?php esc_html_e( 'Horas Totales (meta)', 'convoca-shifts' ); ?></th>
+						<th><?php esc_html_e( 'Horas acreditadas', 'convoca-shifts' ); ?></th>
 						<th><?php esc_html_e( 'Turnos Realizados', 'convoca-shifts' ); ?></th>
 						<th><?php esc_html_e( 'Acciones', 'convoca-shifts' ); ?></th>
 					</tr>

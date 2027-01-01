@@ -153,6 +153,20 @@ add_action(
 	}
 );
 
+// Clase en el <body> de las pantallas del plugin (issue #113): las reglas de reflujo para móvil
+// de `estilo.css` se cuelgan de `body.convoca-shifts-admin` para no tocar nada fuera del plugin.
+add_filter(
+	'admin_body_class',
+	function ( $classes ): string {
+		$screen = get_current_screen();
+		$clase  = ( $screen && ( 'centro_turno' === $screen->post_type || false !== strpos( (string) $screen->id, 'convoca' ) ) );
+		if ( $clase && false === strpos( (string) $classes, 'convoca-shifts-admin' ) ) {
+			$classes = trim( (string) $classes . ' convoca-shifts-admin' );
+		}
+		return (string) $classes;
+	}
+);
+
 
 // PSR-4 autoloading handled by Composer (vendor/autoload.php)
 

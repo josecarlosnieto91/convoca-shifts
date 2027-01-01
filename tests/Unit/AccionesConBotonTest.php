@@ -34,9 +34,9 @@ class AccionesConBotonTest extends TestCase {
 			'El exportador de turnos existe pero no hay ningún botón que lo lance'
 		);
 		$this->assertStringContainsString(
-			"wp_nonce_field( 'convoca_shifts_exportar_csv_action' )",
+			"wp_nonce_field( 'convoca_shifts_exportar_csv_action', 'convoca_shifts_exportar_nonce' )",
 			$listado,
-			'Y el nonce tiene que ser el mismo que comprueba el manejador'
+			'Y el nonce tiene que ser el mismo que comprueba el manejador, con nombre de campo propio (shifts#125)'
 		);
 	}
 

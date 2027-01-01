@@ -325,6 +325,83 @@ final class SemanasTurnosTest extends TestCase {
 	}
 
 	/**
+	 * El generador guarda el monitor como ID de usuario de `Personas_Asignables::lista('monitor')` (issue #94).
+	 */
+	public function test_generar_con_monitor(): void {
+		$this->cerrojo_libre();
+		\Convoca\Shifts\Personas_Asignables::limpiar_cache();
+		$GLOBALS['__shifts_filtros'][ \Convoca\Shifts\Personas_Asignables::FILTRO ] = static function ( $lista, $contexto ) {
+			return 'monitor' === $contexto ? array( array( 'id' => 8, 'nombre' => 'Marta Monitora' ) ) : $lista;
+		};
+
+		$total = \Convoca\Shifts\convoca_shifts_crear_semana_tipo(
+			'2026-11-02',
+			array(
+				0 => array(
+					'activo'      => '1',
+					'hora_inicio' => '17:00',
+					'hora_fin'    => '19:00',
+					'estado'      => 'abierto_disponible',
+					'monitor_id'  => '8',
+				),
+			)
+		);
+
+		$this->assertSame( 1, $total );
+		$ids = array_keys( $GLOBALS['_wp_stores']['post_meta'] );
+		$con_monitor = array_filter(
+			$ids,
+			static fn( $id ) => isset( $GLOBALS['_wp_stores']['post_meta'][ $id ]['_monitor'] )
+		);
+		$this->assertNotEmpty( $con_monitor, 'el turno generado guarda el monitor' );
+		$primero = array_values( $con_monitor )[0];
+		$this->assertSame( 8, (int) $GLOBALS['_wp_stores']['post_meta'][ $primero ]['_monitor'], 'guarda el ID de usuario' );
+		unset( $GLOBALS['__shifts_filtros'] );
+	}
+
+	/**
+	 * Un monitor que existe en WordPress pero no está en la lista de asignables no se cuela (#94):
+	 * `crear_semana_tipo()` devuelve WP_Error y no crea ningún turno.
+	 */
+	public function test_generar_con_monitor_no_asignable_devuelve_error(): void {
+		$this->cerrojo_libre();
+		\Convoca\Shifts\Personas_Asignables::limpiar_cache();
+		$GLOBALS['__shifts_filtros'][ \Convoca\Shifts\Personas_Asignables::FILTRO ] = static function ( $lista, $contexto ) {
+			unset( $lista );
+			return 'monitor' === $contexto ? array( array( 'id' => 8, 'nombre' => 'Marta Monitora' ) ) : array();
+		};
+
+		$r = \Convoca\Shifts\convoca_shifts_crear_semana_tipo(
+			'2026-11-02',
+			array(
+				0 => array(
+					'activo'      => '1',
+					'hora_inicio' => '17:00',
+					'hora_fin'    => '19:00',
+					'estado'      => 'abierto_disponible',
+					'monitor_id'  => '5',
+				),
+			)
+		);
+
+		$this->assertInstanceOf( \WP_Error::class, $r, 'un monitor no asignable tiene que ser un error' );
+		$this->assertSame( 'invalid_monitor', $r->get_error_code() );
+		$this->assertArrayNotHasKey( 'insertados', $GLOBALS['_wp_stores'] ?? array(), 'no se crea ningún turno' );
+		unset( $GLOBALS['__shifts_filtros'] );
+	}
+
+	/**
+	 * El formulario «Crear semana tipo» no usa categorías del blog como monitores (issue #94).
+	 */
+	public function test_el_formulario_usa_personas_para_el_monitor(): void {
+		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/cpt-turno.php' );
+
+		$this->assertStringNotContainsString( "'id'               => 'convoca_shifts_monitor_select'", $fuente );
+		$this->assertStringContainsString( "\$monitores_semana = Personas_Asignables::lista( 'monitor' );", $fuente );
+		$this->assertStringContainsString( '$monitor_select_id = \'convoca_shifts_monitor_select_\' . (int) $index;', $fuente );
+	}
+
+	/**
 	 * Si el alta de un día falla, no cuenta como turno creado y no se le escriben metas al id 0.
 	 */
 	public function test_generar_si_un_dia_no_se_crea(): void {

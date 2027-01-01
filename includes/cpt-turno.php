@@ -103,7 +103,9 @@ function convoca_shifts_sync_turno_on_save( mixed $post_id, mixed $post, mixed $
 
 		if ( ! empty( $update_data ) ) {
 			$update_data['ID'] = $post_id;
-			wp_update_post( $update_data );
+			convoca_shifts_actualizar_turno( $update_data );
+			// El propio `wp_update_post()` puede volver a dejarlo en `future` (issue #122).
+			convoca_shifts_mantener_publicado( (int) $post_id );
 		}
 	} finally {
 		// Re-add action regardless of errors (only if missing, to avoid stacking duplicates).
@@ -125,6 +127,43 @@ function convoca_shifts_sync_turno_on_save( mixed $post_id, mixed $post, mixed $
  * @return \WP_REST_Response
  */
 /**
+ * Estados de turno con su etiqueta, insignia y color: fuente única (issue #104).
+ *
+ * Incluye `cubierto`, valor heredado de siembras antiguas que el plugin no produce pero que existe en
+ * sitios reales: se conserva y se pinta igual en listado, filtro, calendario y editor.
+ *
+ * @return array<string, array{label:string, badge:string, color:string, text:string}>
+ */
+function convoca_shifts_estados_turno(): array {
+	return array(
+		'abierto_disponible' => array(
+			'label' => __( '🟡 Pendiente', 'convoca-shifts' ),
+			'badge' => 'convoca-badge--warning',
+			'color' => '#f1c40f',
+			'text'  => '#1a1a1a',
+		),
+		'abierto_ocupado'    => array(
+			'label' => __( '🔵 Ocupado', 'convoca-shifts' ),
+			'badge' => 'convoca-badge--info',
+			'color' => '#3498db',
+			'text'  => '#1a1a1a',
+		),
+		'cerrado'            => array(
+			'label' => __( '🔴 Cerrado', 'convoca-shifts' ),
+			'badge' => 'convoca-badge--error',
+			'color' => '#c0392b',
+			'text'  => '#ffffff',
+		),
+		'cubierto'           => array(
+			'label' => __( '🟢 Cubierto', 'convoca-shifts' ),
+			'badge' => 'convoca-badge--success',
+			'color' => '#2ecc71',
+			'text'  => '#1a1a1a',
+		),
+	);
+}
+
+/**
  * Título público de un turno: estado, sin nombre de responsable ni monitor.
  *
  * @param string $estado         Estado del turno.
@@ -138,7 +177,7 @@ function convoca_shifts_titulo_publico( $estado, $responsable_id ) {
 	if ( 'abierto_ocupado' === $estado ) {
 		return '🔵 Ocupado';
 	}
-	if ( (int) $responsable_id > 0 ) {
+	if ( 'cubierto' === $estado || (int) $responsable_id > 0 ) {
 		return '🟢 Cubierto';
 	}
 	return '🟡 Pendiente';
@@ -947,7 +986,12 @@ function convoca_shifts_exportar_csv_turnos(): void {
 		wp_die( esc_html__( 'No tienes permisos para exportar los turnos.', 'convoca-shifts' ), '', array( 'response' => 403 ) );
 	}
 
-	check_admin_referer( 'convoca_shifts_exportar_csv_action' );
+	// El listado y la pantalla Generar mandan su campo propio (`convoca_shifts_exportar_nonce`, #114 y #125);
+	// se sigue aceptando `_wpnonce` por si llega un formulario pintado antes de este cambio.
+	check_admin_referer(
+		'convoca_shifts_exportar_csv_action',
+		isset( $_POST['convoca_shifts_exportar_nonce'] ) ? 'convoca_shifts_exportar_nonce' : '_wpnonce'
+	);
 
 	// La exportación lleva nombre y correo de todos los voluntarios y las notas internas: queda registrada
 	// (shifts#67). Sin esto, sacar la lista de personas del sitio no dejaba rastro en ninguna parte.
@@ -1051,8 +1095,26 @@ function convoca_shifts_add_generar_turnos_menu(): void {
 	);
 }
 
+/**
+ * Opciones HTML del selector de monitor/a para el generador de semanas (issue #94).
+ *
+ * @param array<int, object{ID:int, display_name:string}> $monitores Personas de `Personas_Asignables::lista( 'monitor' )`.
+ * @return string
+ */
+function convoca_shifts_opciones_monitores_html( array $monitores ): string {
+	$html = '<option value="0">' . esc_html__( '— Monitor/a —', 'convoca-shifts' ) . '</option>';
+	foreach ( $monitores as $monitor ) {
+		$html .= '<option value="' . (int) $monitor->ID . '">' . esc_html( (string) $monitor->display_name ) . '</option>';
+	}
+	return $html;
+}
+
 function convoca_shifts_generar_turnos_page(): void {
-	if ( isset( $_POST['convoca_shifts_action'] ) && check_admin_referer( 'convoca_shifts_generar_turnos_action' ) ) {
+	// Cada formulario de la página lleva su propio campo de nonce (issue #114): antes los tres
+	// `wp_nonce_field()` se llamaban `_wpnonce` y salían tres inputs con el mismo id.
+	$accion_post = isset( $_POST['convoca_shifts_action'] ) ? sanitize_key( wp_unslash( $_POST['convoca_shifts_action'] ) ) : '';
+	$campo_nonce = 'duplicar_semana' === $accion_post ? 'convoca_shifts_duplicar_nonce' : 'convoca_shifts_generar_nonce';
+	if ( '' !== $accion_post && check_admin_referer( 'convoca_shifts_generar_turnos_action', $campo_nonce ) ) {
 		if ( $_POST['convoca_shifts_action'] === 'duplicar_semana' ) {
 			$result = convoca_shifts_duplicar_semana();
 			if ( is_wp_error( $result ) ) {
@@ -1083,7 +1145,7 @@ function convoca_shifts_generar_turnos_page(): void {
 			<h2><?php esc_html_e( 'Duplicar semana anterior', 'convoca-shifts' ); ?></h2>
 			<p><?php esc_html_e( 'Copia todos los turnos de los últimos 7 días y los reprograma exactamente una semana después, dejándolos pendientes.', 'convoca-shifts' ); ?></p>
 			<form method="post" action="">
-				<?php wp_nonce_field( 'convoca_shifts_generar_turnos_action' ); ?>
+				<?php wp_nonce_field( 'convoca_shifts_generar_turnos_action', 'convoca_shifts_duplicar_nonce' ); ?>
 				<input type="hidden" name="convoca_shifts_action" value="duplicar_semana">
 				<button type="submit" class="convoca-btn convoca-btn-primary"><?php esc_html_e( 'Duplicar Semana Anterior', 'convoca-shifts' ); ?></button>
 			</form>
@@ -1092,7 +1154,7 @@ function convoca_shifts_generar_turnos_page(): void {
 		<div class="card" style="max-width: 800px; margin-top: 20px;">
 			<h2><?php esc_html_e( 'Crear semana tipo', 'convoca-shifts' ); ?></h2>
 			<form method="post" action="">
-				<?php wp_nonce_field( 'convoca_shifts_generar_turnos_action' ); ?>
+				<?php wp_nonce_field( 'convoca_shifts_generar_turnos_action', 'convoca_shifts_generar_nonce' ); ?>
 				<input type="hidden" name="convoca_shifts_action" value="generar_semana">
 
 				<table class="form-table">
@@ -1104,7 +1166,7 @@ function convoca_shifts_generar_turnos_page(): void {
 						<th scope="row"><?php esc_html_e( 'Configuración diaria', 'convoca-shifts' ); ?></th>
 						<td>
 							<?php
-							$dias_semana = array(
+							$dias_semana      = array(
 								0 => __( 'Lunes', 'convoca-shifts' ),
 								1 => __( 'Martes', 'convoca-shifts' ),
 								2 => __( 'Miércoles', 'convoca-shifts' ),
@@ -1113,39 +1175,41 @@ function convoca_shifts_generar_turnos_page(): void {
 								5 => __( 'Sábado', 'convoca-shifts' ),
 								6 => __( 'Domingo', 'convoca-shifts' ),
 							);
+							$monitores_semana = Personas_Asignables::lista( 'monitor' );
 							foreach ( $dias_semana as $index => $nombre ) {
-								echo '<div style="margin-bottom: 10px; padding: 10px; background: #f9f9f9; border: 1px solid #ddd; display: flex; flex-direction: column; gap: 5px;">';
+								echo '<div class="convoca-shifts-dia-config" style="margin-bottom: 10px; padding: 10px; background: #f9f9f9; border: 1px solid #ddd; display: flex; flex-direction: column; gap: 5px;">';
 								echo '<label><input type="checkbox" name="dias[' . esc_attr( (string) $index ) . '][activo]" value="1"> <strong>' . esc_html( $nombre ) . '</strong></label>';
-								echo '<div style="margin-left: 20px; display: flex; align-items: center; gap: 10px;">';
-								echo '<input type="time" name="dias[' . esc_attr( (string) $index ) . '][hora_inicio]" placeholder="17:00">';
+								echo '<div class="convoca-shifts-dia-horas" style="margin-left: 20px; display: flex; align-items: center; gap: 10px;">';
+								echo '<input type="time" name="dias[' . esc_attr( (string) $index ) . '][hora_inicio]" placeholder="17:00" aria-label="' . esc_attr( sprintf( /* translators: %s: nombre del día */ __( 'Hora inicio del %s', 'convoca-shifts' ), $nombre ) ) . '">';
 								echo '<span>a</span>';
-								echo '<input type="time" name="dias[' . esc_attr( (string) $index ) . '][hora_fin]" placeholder="21:00">';
+								echo '<input type="time" name="dias[' . esc_attr( (string) $index ) . '][hora_fin]" placeholder="21:00" aria-label="' . esc_attr( sprintf( /* translators: %s: nombre del día */ __( 'Hora fin del %s', 'convoca-shifts' ), $nombre ) ) . '">';
 								echo '<select name="dias[' . esc_attr( (string) $index ) . '][estado]" class="convoca-shifts-estado-selector" aria-label="' . esc_attr( sprintf( /* translators: %d: número de día */ __( 'Estado del día %d', 'convoca-shifts' ), (int) $index + 1 ) ) . '">';
 								echo '<option value="abierto_disponible">' . esc_html__( '🟡 Pendiente (Disponible)', 'convoca-shifts' ) . '</option>';
 								echo '<option value="abierto_ocupado">' . esc_html__( '🔵 Ocupado (Actividad)', 'convoca-shifts' ) . '</option>';
 								echo '<option value="cerrado">' . esc_html__( '🔴 Cerrado', 'convoca-shifts' ) . '</option>';
 								echo '</select>';
 								echo '<div class="convoca-shifts-ocupado-extra" style="display:none; flex-direction: column; gap: 5px; margin-top: 5px; background: #fff; padding: 5px; border: 1px solid #dcdcde;">';
+								$actividad_select_id = 'convoca_shifts_actividad_select_' . (int) $index;
+								echo '<label for="' . esc_attr( $actividad_select_id ) . '" class="screen-reader-text">' . esc_html( sprintf( /* translators: %s: nombre del día */ __( 'Actividad del %s', 'convoca-shifts' ), $nombre ) ) . '</label>';
 								wp_dropdown_categories(
 									array(
 										'show_option_none' => __( '— Actividad —', 'convoca-shifts' ),
 										'taxonomy'         => 'convoca_shifts_actividad',
+										'id'               => $actividad_select_id,
 										'name'             => 'dias[' . esc_attr( (string) $index ) . '][actividad_id]',
 										'orderby'          => 'name',
 										'hierarchical'     => true,
 										'hide_empty'       => false,
 									)
 								);
-								wp_dropdown_categories(
-									array(
-										'show_option_none' => __( '— Monitor/a —', 'convoca-shifts' ),
-										'id'               => 'convoca_shifts_monitor_select',
-										'name'             => 'dias[' . esc_attr( (string) $index ) . '][monitor_id]',
-										'orderby'          => 'name',
-										'hierarchical'     => true,
-										'hide_empty'       => false,
-									)
-								);
+								// Monitor/a de `Personas_Asignables::lista( 'monitor' )` (issue #94): antes era otro
+								// `wp_dropdown_categories()` sin taxonomía, que listaba las CATEGORÍAS del blog y
+								// podía asignar el monitor equivocado (o ninguno) al pasar el term_id como usuario.
+								$monitor_select_id = 'convoca_shifts_monitor_select_' . (int) $index;
+								echo '<label for="' . esc_attr( $monitor_select_id ) . '" class="screen-reader-text">' . esc_html( sprintf( /* translators: %s: nombre del día */ __( 'Monitor/a del %s', 'convoca-shifts' ), $nombre ) ) . '</label>';
+								echo '<select id="' . esc_attr( $monitor_select_id ) . '" name="dias[' . esc_attr( (string) $index ) . '][monitor_id]">';
+								echo convoca_shifts_opciones_monitores_html( $monitores_semana ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML propio, escapado dentro.
+								echo '</select>';
 								echo '</div>';
 								echo '<label><input type="checkbox" name="dias[' . esc_attr( (string) $index ) . '][apoyo]" value="1"> 🛟 Necesita apoyo</label>';
 								echo '</div></div>';
@@ -1176,7 +1240,7 @@ function convoca_shifts_generar_turnos_page(): void {
 			<h2><?php esc_html_e( 'Exportar datos (Copias de Seguridad / Estadísticas)', 'convoca-shifts' ); ?></h2>
 			<p><?php esc_html_e( 'Descarga un archivo CSV con el historial completo de turnos, estados y voluntarios asignados. Ideal para guardar estadísticas antes de desinstalar el plugin o limpiar el calendario.', 'convoca-shifts' ); ?></p>
 			<form method="post" action="">
-				<?php wp_nonce_field( 'convoca_shifts_exportar_csv_action' ); ?>
+				<?php wp_nonce_field( 'convoca_shifts_exportar_csv_action', 'convoca_shifts_exportar_nonce' ); ?>
 				<input type="hidden" name="convoca_shifts_action" value="exportar_csv">
 				<button type="submit" class="convoca-btn convoca-btn-outline"><?php esc_html_e( 'Exportar historial a CSV', 'convoca-shifts' ); ?></button>
 			</form>
@@ -1348,6 +1412,19 @@ function convoca_shifts_crear_semana_tipo( mixed $fecha_inicio, mixed $dias ) {
 		return new \WP_Error( 'invalid_days', 'No hay días que crear.' );
 	}
 
+	// Un monitor/a tiene que estar en la lista de personas asignables (issue #94): antes un id que
+	// existía en WordPress pero no era asignable se colaba y el turno nacía con `_monitor=""`.
+	// Se valida antes de abrir la transacción para no dejar una abierta al devolver el error.
+	foreach ( $dias as $conf ) {
+		if ( ! is_array( $conf ) ) {
+			continue;
+		}
+		$monitor_id = ! empty( $conf['monitor_id'] ) ? (int) $conf['monitor_id'] : 0;
+		if ( $monitor_id > 0 && ! Personas_Asignables::permitida( $monitor_id, 'monitor' ) ) {
+			return new \WP_Error( 'invalid_monitor', __( 'La persona elegida como monitor/a no está en la lista de personas asignables.', 'convoca-shifts' ) );
+		}
+	}
+
 	// Lock to prevent concurrent week generation.
 	if ( ! \Convoca\Core\Utils::acquire_lock( 'convoca_shifts_creating_week', 120 ) ) {
 		return 0;
@@ -1510,6 +1587,66 @@ function convoca_shifts_save_actividad_meta( mixed $term_id ): void {
 		update_term_meta( $term_id, 'convoca_shifts_url_info', esc_url_raw( $_POST['convoca_shifts_url_info'] ) );
 	}
 }
+/**
+ * Lee una fecha/hora local del plugin (`Y-m-d H:i:s`, `Y-m-d H:i` o `Y-m-d`) como fecha en la zona del sitio.
+ *
+ * Las metas `_fecha_inicio` y `_hora_fin` se guardan en hora local del sitio (no UTC). `strtotime()` las
+ * interpreta como UTC porque WordPress fija esa zona, y `wp_date()` las vuelve a mover a la zona del sitio:
+ * el turno aparecía 1-2 h desplazado y podía cambiar de día (issue #93).
+ *
+ * @param string $valor Texto guardado.
+ * @return \DateTimeImmutable|null Fecha en la zona del sitio, o null si no se puede leer.
+ */
+function convoca_shifts_fecha_local( string $valor ): ?\DateTimeImmutable {
+	$valor = trim( $valor );
+	if ( '' === $valor ) {
+		return null;
+	}
+
+	$tz = wp_timezone();
+	foreach ( array( 'Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d' ) as $formato ) {
+		$dt = \DateTimeImmutable::createFromFormat( '!' . $formato, $valor, $tz );
+		if ( false !== $dt && $dt->format( $formato ) === $valor ) {
+			return $dt;
+		}
+	}
+
+	return null;
+}
+
+/**
+ * Devuelve el turno a `publish` si WordPress lo ha pasado a `future`.
+ *
+ * WP 7.1.5 (wp-includes/post.php) fuerza `publish` → `future` en cada `wp_insert_post()`/
+ * `wp_update_post()` cuyo `post_date_gmt` esté al menos 60 s en el futuro, aunque solo se esté
+ * cambiando el título (issue #122). El turno desaparecía del calendario, de la REST y de
+ * `proximo-libre` hasta republicarlo. Es aquí donde se corrige, en la puerta de escritura.
+ *
+ * @param int $post_id Turno.
+ * @return void
+ */
+function convoca_shifts_mantener_publicado( int $post_id ): void {
+	if ( $post_id > 0 && 'future' === get_post_status( $post_id ) ) {
+		wp_publish_post( $post_id );
+	}
+}
+
+/**
+ * Actualiza un turno y lo deja publicado (issue #122).
+ *
+ * @param array<string, mixed> $datos Argumentos de `wp_update_post()`.
+ * @return int Id del turno.
+ */
+function convoca_shifts_actualizar_turno( array $datos ): int {
+	$post_id = (int) wp_update_post( $datos );
+
+	if ( $post_id > 0 ) {
+		convoca_shifts_mantener_publicado( $post_id );
+	}
+
+	return $post_id;
+}
+
 /**
  * Helper to centralize turno creation logic.
  *

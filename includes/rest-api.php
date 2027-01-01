@@ -166,6 +166,7 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 
 	// Misma capacidad que usan las pantallas de gestión del plugin.
 	$puede_ver_planificacion = current_user_can( 'convoca_shifts_manage_turnos' ) || current_user_can( 'manage_options' );
+	$usuario_actual          = get_current_user_id();
 
 	if ( $turnos->have_posts() ) {
 		while ( $turnos->have_posts() ) {
@@ -176,26 +177,27 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 			$responsable_id = (int) get_post_meta( $post_id, '_id_responsable', true );
 			$necesita_apoyo = get_post_meta( $post_id, '_necesita_apoyo', true );
 
-			$title      = get_the_title();
-			$color      = '#f1c40f'; // Default yellow (Pendiente).
-			$text_color = '#1a1a1a'; // Texto oscuro sobre amarillo/verde/azul: contraste AA.
+			$title         = get_the_title();
+			$estados       = convoca_shifts_estados_turno();
+			$estado_visual = ( 'abierto_disponible' === $estado && $responsable_id > 0 ) ? 'cubierto' : $estado;
+			$info_estado   = $estados[ $estado_visual ] ?? $estados['abierto_disponible'];
+			$color         = $info_estado['color'];
+			$text_color    = $info_estado['text'];
 
 			if ( $estado === 'cerrado' ) {
-				$color      = '#e74c3c'; // Red.
-				$title      = '🔴 Centro Cerrado';
-				$text_color = '#ffffff';
+				$title = '🔴 Centro Cerrado';
 			} elseif ( $estado === 'abierto_ocupado' ) {
-				$color          = '#3498db'; // Blue.
 				$actividad_obj  = \get_the_terms( $post_id, 'convoca_shifts_actividad' );
 				$actividad_name = ( ! empty( $actividad_obj ) && ! is_wp_error( $actividad_obj ) ) ? $actividad_obj[0]->name : 'Ocupado';
 				$title          = '🔵 ' . $actividad_name;
-			} elseif ( $estado === 'abierto_disponible' ) {
-				if ( $responsable_id > 0 ) {
-					$color = '#2ecc71'; // Green (Cubierto).
-					$user  = get_userdata( $responsable_id );
+			} elseif ( $estado === 'cubierto' || $estado === 'abierto_disponible' ) {
+				if ( $estado === 'cubierto' || $responsable_id > 0 ) {
+					$user = $responsable_id > 0 ? get_userdata( $responsable_id ) : false;
 					if ( $user ) {
 						$nombre_mostrar = ! empty( $user->first_name ) ? $user->first_name : $user->display_name;
 						$title          = '🟢 Cubierto - ' . $nombre_mostrar;
+					} else {
+						$title = '🟢 Cubierto';
 					}
 				} else {
 					$title = '🟡 Pendiente';
@@ -234,6 +236,11 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 			// Lo público: la actividad y su estado. Lo INTERNO del turno —quién lo lleva, las notas, el
 			// monitor y si necesita apoyo— solo para quien gestiona turnos: esta ruta es pública y los
 			// devolvía a cualquiera sin sesión (issue #4). Decisión: sin sesión, solo fecha, hora y estado.
+			//
+			// Para que una voluntaria aprobada (`gestionar_mis_turnos`, sin `convoca_shifts_manage_turnos`)
+			// pueda apuntarse a un turno libre o liberar el suyo sin ver datos personales de nadie, se
+			// expone lo justo en forma de booleanos (issue #103): `libre` (se puede coger) y `es_mio`
+			// (el turno lo cubre quien pregunta).
 			$props = array(
 				'estado'        => $estado,
 				'actividad'     => ( function ( $pid ) {
@@ -247,6 +254,8 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 					}
 					return '';
 				} )( $post_id ),
+				'libre'         => ( 'abierto_disponible' === $estado && $responsable_id <= 0 ),
+				'es_mio'        => ( $responsable_id > 0 && $usuario_actual === $responsable_id ),
 			);
 
 			if ( $puede_ver_planificacion ) {
@@ -360,7 +369,7 @@ function convoca_shifts_rest_apuntarse_turno( WP_REST_Request $request ) {
 		$wpdb->prepare(
 			"UPDATE {$wpdb->postmeta} SET meta_value = %d
          WHERE post_id = %d AND meta_key = '_id_responsable'
-           AND meta_value = '0'",
+           AND meta_value IN ( '0', '' )",
 			$user_id,
 			$post_id
 		)
@@ -397,7 +406,7 @@ function convoca_shifts_rest_apuntarse_turno( WP_REST_Request $request ) {
 	// Update Post Title (Non-critical if it fails after COMMIT, but we want it consistent).
 	$user_info = get_userdata( $user_id );
 	$nombre    = convoca_shifts_nombre_visible( $user_info );
-	wp_update_post(
+	convoca_shifts_actualizar_turno(
 		array(
 			'ID'          => $post_id,
 			'post_title'  => '🟢 Cubierto - ' . $nombre,
@@ -531,7 +540,7 @@ function convoca_shifts_rest_desapuntarse_turno( WP_REST_Request $request ) {
 	update_post_meta( $post_id, '_estado', 'abierto_disponible' );
 
 	// Restore title to Pendiente.
-	wp_update_post(
+	convoca_shifts_actualizar_turno(
 		array(
 			'ID'          => $post_id,
 			'post_title'  => '🟡 Pendiente',
@@ -638,7 +647,7 @@ function convoca_shifts_rest_apuntarse_proximo( WP_REST_Request $request ) {
 	$rows = $wpdb->query(
 		$wpdb->prepare(
 			"UPDATE {$wpdb->postmeta} SET meta_value = %d
-         WHERE post_id = %d AND meta_key = '_id_responsable' AND meta_value = '0'",
+         WHERE post_id = %d AND meta_key = '_id_responsable' AND meta_value IN ( '0', '' )",
 			$user_id,
 			$turno_id
 		)
@@ -678,21 +687,22 @@ function convoca_shifts_rest_apuntarse_proximo( WP_REST_Request $request ) {
 	$nombre      = convoca_shifts_nombre_visible( $user_info );
 	$title       = convoca_shifts_prop_texto( $turno_post, 'post_title' );
 	$fecha_turno = get_post_meta( $turno_id, '_fecha_inicio', true );
-	// Antes se hacía wp_date() sobre el resultado de strtotime() SIN comprobarlo: con la fecha
-	// mal formada («2026-10-23 :00») strtotime devuelve false y el aviso salía «del  a las » (shifts#20).
+	// La fecha está en hora local del sitio: se lee con DateTimeImmutable en wp_timezone() (issue #93),
+	// no con strtotime()+wp_date() (que la releía como UTC y la desplazaba 1-2 h).
 	$sin_hora = (bool) get_post_meta( $turno_id, '_sin_hora', true );
-	$ts       = $fecha_turno ? strtotime( $fecha_turno ) : false;
-	if ( $ts && ! $sin_hora ) {
-		$date = wp_date( 'd/m/Y', $ts ) . ' ' . __( 'a las', 'convoca-shifts' ) . ' ' . wp_date( 'H:i', $ts );
-	} elseif ( $ts ) {
+	$dt       = $fecha_turno ? convoca_shifts_fecha_local( (string) $fecha_turno ) : null;
+	if ( $dt && ! $sin_hora ) {
+		$date = $dt->format( 'd/m/Y' ) . ' ' . __( 'a las', 'convoca-shifts' ) . ' ' . $dt->format( 'H:i' );
+	} elseif ( $dt ) {
 		// Turno sin hora: se dice el día y no se inventa una hora.
-		$date = wp_date( 'd/m/Y', $ts );
-	} elseif ( $fecha_turno && strlen( $fecha_turno ) >= 10 && false !== strtotime( substr( $fecha_turno, 0, 10 ) ) ) {
-		$date = wp_date( 'd/m/Y', (int) strtotime( substr( $fecha_turno, 0, 10 ) ) );
+		$date = $dt->format( 'd/m/Y' );
+	} elseif ( $fecha_turno && strlen( (string) $fecha_turno ) >= 10 ) {
+		$dt_dia = convoca_shifts_fecha_local( substr( (string) $fecha_turno, 0, 10 ) );
+		$date   = $dt_dia ? $dt_dia->format( 'd/m/Y' ) : convoca_shifts_prop_texto( $turno_post, 'post_date' );
 	} else {
 		$date = convoca_shifts_prop_texto( $turno_post, 'post_date' );
 	}
-	wp_update_post(
+	convoca_shifts_actualizar_turno(
 		array(
 			'ID'          => $post_id,
 			'post_title'  => '🟢 Cubierto - ' . $nombre,
@@ -752,6 +762,11 @@ function convoca_shifts_rest_get_proximo_libre( WP_REST_Request $request ) {
 					'key'     => '_id_responsable',
 					'value'   => 0,
 					'type'    => 'NUMERIC',
+					'compare' => '=',
+				),
+				array(
+					'key'     => '_id_responsable',
+					'value'   => '',
 					'compare' => '=',
 				),
 				array(

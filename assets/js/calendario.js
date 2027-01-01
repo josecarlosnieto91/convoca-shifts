@@ -12,7 +12,11 @@ jQuery(document).ready(function ($) {
             var cal = window.convocaShiftsCalendarInstance;
             if (!cal) return false;
             var myEvents = cal.getEvents().filter(function(ev) {
-                return parseInt(ev.extendedProps.responsable_id) === parseInt(convocaShiftsData.userId);
+                // `es_mio` es el booleano que la REST da a quien no gestiona turnos (issue #103):
+                // para un gestor sigue estando `responsable_id`.
+                if (ev.extendedProps.es_mio === true) { return true; }
+                return ev.extendedProps.responsable_id !== undefined &&
+                    parseInt(ev.extendedProps.responsable_id) === parseInt(convocaShiftsData.userId);
             });
             var newStart = newEvent.start;
             var newEnd = newEvent.end || new Date(newStart.getTime() + 2 * 60 * 60 * 1000); // Default 2h if no end
@@ -65,7 +69,8 @@ jQuery(document).ready(function ($) {
                 noEventsContent: function () {
                     var html = convocaShiftsData.msgNoEvents;
                     if (convocaShiftsData.canManage) {
-                        html += ' <a href="/wp-admin/edit.php?post_type=centro_turno&page=cst_generar_turnos">¿Te animas a crear una semana tipo?</a>';
+                        var urlGenerador = convocaShiftsData.adminUrl || '/wp-admin/edit.php?post_type=centro_turno&page=convoca_shifts_generar_turnos';
+                        html += ' <a href="' + urlGenerador + '">¿Te animas a crear una semana tipo?</a>';
                     }
                     return { html: html };
                 },
@@ -99,8 +104,17 @@ jQuery(document).ready(function ($) {
                             start: fetchInfo.startStr,
                             end: fetchInfo.endStr
                         },
+                        // La API REST de WordPress ignora la cookie si no hay nonce: sin esta cabecera el
+                        // calendario pedía los eventos como anónimo (sin responsable, apoyo ni notas) y
+                        // pinchar un turno libre no hacía nada (issue #103).
+                        beforeSend: function (xhr) {
+                            if (convocaShiftsData && convocaShiftsData.nonce) {
+                                xhr.setRequestHeader('X-WP-Nonce', convocaShiftsData.nonce);
+                            }
+                        },
                         success: function (response) {
                             successCallback(response);
+                            mostrarVacioSiProcede(calendar, response);
                             var $resumen = $('.convoca-shifts-resumen-turnos');
                             if ($resumen.length > 0) {
                                 var total = 0;
@@ -108,7 +122,7 @@ jQuery(document).ready(function ($) {
                                 response.forEach(function (ev) {
                                     if (ev.extendedProps.estado !== 'cerrado') {
                                         total++;
-                                        if (ev.extendedProps.responsable_id === 0) {
+                                        if (ev.extendedProps.libre === true) {
                                             sin_cubrir++;
                                         }
                                     }
@@ -193,7 +207,7 @@ jQuery(document).ready(function ($) {
                         $el.find('.fc-event-main').prepend('<span class="convoca-shifts-event-time-top">' + timeStr + '</span>');
                     }
 
-                    if (convocaShiftsData.canManage && props.estado === 'abierto_disponible' && props.responsable_id == convocaShiftsData.userId) {
+                    if (convocaShiftsData.canManage && props.estado === 'abierto_disponible' && (props.es_mio === true || (props.responsable_id !== undefined && Number(props.responsable_id) === Number(convocaShiftsData.userId)))) {
                         var btnHtml = '<button class="convoca-shifts-event-action convoca-shifts-btn-liberar" title="Liberar mi turno">Liberar mi turno</button>';
                         if (isList) {
                             $el.find('.fc-list-event-title').append(btnHtml);
@@ -233,7 +247,7 @@ jQuery(document).ready(function ($) {
                     console.log('CST eventClick:', event.id, props.estado, props.responsable_id, 'userId:', convocaShiftsData.userId, 'canManage:', convocaShiftsData.canManage);
                     if (props.estado === 'abierto_ocupado' && props.actividad_url) { window.open(props.actividad_url, '_blank'); return; }
                     if (!convocaShiftsData.canManage) { console.log('CST: blocked by canManage'); return; }
-                    if (props.estado === 'abierto_disponible' && props.responsable_id === 0) {
+                    if (props.estado === 'abierto_disponible' && props.libre === true) {
                         if (convocaShiftsData.confirmSignup && !confirm('¿Te apuntas a este turno? Serás responsable de abrir el centro.')) return;
                         // Overlap check
                         if (convocaShiftsData.userId > 0 && hasOverlap(event)) {
@@ -275,7 +289,9 @@ jQuery(document).ready(function ($) {
                     $('.convoca-shifts-preset-btn[data-start="10:00"]').addClass('active');
                     $('#convoca-shifts-custom-time-fields').hide();
                     $('#fe_h_start').val('10:00'); $('#fe_h_end').val('13:00');
+                    window.convocaShiftsModalOpener = (info.jsEvent && info.jsEvent.target) ? info.jsEvent.target : null;
                     modal.data('date', dateStr).addClass('is-active');
+                    $('#fe_estado').trigger('focus');
                 }
             });
 
@@ -289,30 +305,68 @@ jQuery(document).ready(function ($) {
             var nextBtn = calendarEl.querySelector('.fc-next-button');
             if (prevBtn) prevBtn.setAttribute('aria-label', 'Anterior');
             if (nextBtn) nextBtn.setAttribute('aria-label', 'Siguiente');
-            // El área desplazable del calendario tiene que poder recorrerse con teclado y
-            // anunciarse como región; si no, axe marca scrollable-region-focusable (#40).
+            // El área desplazable del calendario tiene que poder recorrerse con teclado (#40), pero
+            // dentro de la <table> de FullCalendar no se puede meter un elemento enfocable: axe marca
+            // `aria-required-children` crítico (issue #105). Si el scroller vive dentro de la tabla,
+            // el foco y el papel de región van al contenedor del calendario, que está fuera.
+            var scrollerFueraDeTabla = null;
             calendarEl.querySelectorAll('.fc-scroller, .fc-scroller-liquid-absolute').forEach(function (scroller) {
+                if (scroller.closest('table')) { return; }
+                scrollerFueraDeTabla = scroller;
                 scroller.setAttribute('tabindex', '0');
                 scroller.setAttribute('role', 'region');
                 scroller.setAttribute('aria-label', 'Turnos del calendario. Usa las flechas para recorrerlos.');
             });
-            window.convocaShiftsCalendarInstance = calendar;
-
-            // Load Proximo Libre for summary
-            if ($('.convoca-shifts-proximo-libre').length > 0) {
-                $.ajax({
-                    url: convocaShiftsData.restUrl + '/proximo-libre',
-                    type: 'GET',
-                    // `.text()`, no `.html()` (shifts#87): el texto lo compone el servidor y lleva la fecha,
-                    // que sale de una meta escribible por REST. Con `.html()`, una fecha con marcado se
-                    // pintaba como marcado.
-                    success: function (response) { $('.convoca-shifts-proximo-libre').text(response.texto || ''); }
-                });
+            if (!scrollerFueraDeTabla) {
+                calendarEl.setAttribute('tabindex', '0');
+                calendarEl.setAttribute('role', 'region');
+                calendarEl.setAttribute('aria-label', 'Turnos del calendario. Usa las flechas para recorrerlos.');
             }
+            window.convocaShiftsCalendarInstance = calendar;
         });
     }
 
+    // Mensaje de vacío también en Mes y Semana (issue #111): FullCalendar solo pinta `noEventsContent`
+    // en la vista Lista. Se muestra un aviso encima del calendario cuando la vista no tiene turnos.
+    function mostrarVacioSiProcede(calendar, response) {
+        var $wrapper = $(calendar.el).closest('.convoca-shifts-calendario-wrapper');
+        if ($wrapper.length === 0) { return; }
+        $wrapper.find('.convoca-shifts-vacio').remove();
+        if (response && response.length === 0 && calendar.view.type !== 'listWeek') {
+            var html = convocaShiftsData.msgNoEvents;
+            if (convocaShiftsData.canManage) {
+                var urlGenerador = convocaShiftsData.adminUrl || '/wp-admin/edit.php?post_type=centro_turno&page=convoca_shifts_generar_turnos';
+                html += ' <a href="' + urlGenerador + '">¿Te animas a crear una semana tipo?</a>';
+            }
+            $wrapper.prepend('<p class="convoca-shifts-vacio" role="status">' + html + '</p>');
+        }
+    }
+
+    // Carga del próximo turno libre: va aparte de `initConvocaShiftsCalendar` para que
+    // `[convoca_resumen_turnos]` funcione también en páginas sin calendario (issue #110). Antes la
+    // petición vivía detrás del `return` de «no hay calendario» y el bloque se quedaba en «Cargando…».
+    function cargarProximoLibre() {
+        var $destino = $('.convoca-shifts-proximo-libre');
+        if ($destino.length === 0 || $destino.data('cargado') || typeof convocaShiftsData === 'undefined') { return; }
+        $destino.data('cargado', true);
+        $.ajax({
+            url: convocaShiftsData.restUrl + '/proximo-libre',
+            type: 'GET',
+            beforeSend: function (xhr) {
+                if (convocaShiftsData.nonce) { xhr.setRequestHeader('X-WP-Nonce', convocaShiftsData.nonce); }
+            },
+            // `.text()`, no `.html()` (shifts#87): el texto lo compone el servidor y lleva la fecha,
+            // que sale de una meta escribible por REST. Con `.html()`, una fecha con marcado se
+            // pintaba como marcado.
+            success: function (response) { $destino.text(response.texto || ''); },
+            error: function () { $destino.text(convocaShiftsData.msgError || ''); }
+        });
+    }
+
+    window.cargarProximoLibreConvoca = cargarProximoLibre;
+
     // Initial load
+    cargarProximoLibre();
     window.initConvocaShiftsCalendar(document);
 
     // MutationObserver to detect changes in the DOM
@@ -325,9 +379,32 @@ jQuery(document).ready(function ($) {
         subtree: true
     });
 
-    // Frontend Modal Logic (already bound once is enough)
+    // Modal de creación: es un diálogo (role=dialog en el markup). Al abrir entra el foco, Escape
+    // cierra devolviendo el foco a quien lo abrió y Tab no se sale (issue #106).
+    function cerrarModalFrontend() {
+        var $modal = $('#convoca-shifts-frontend-modal');
+        var estabaAbierto = $modal.hasClass('is-active');
+        $modal.removeClass('is-active');
+        if (estabaAbierto && window.convocaShiftsModalOpener && document.contains(window.convocaShiftsModalOpener)) {
+            window.convocaShiftsModalOpener.focus();
+        }
+    }
+
     $(document).on('click', '.convoca-shifts-close-frontend, .convoca-shifts-fe-cancel', function () {
-        $('#convoca-shifts-frontend-modal').removeClass('is-active');
+        cerrarModalFrontend();
+    });
+
+    $(document).on('keydown', function (e) {
+        var $modal = $('#convoca-shifts-frontend-modal');
+        if ($modal.length === 0 || !$modal.hasClass('is-active')) { return; }
+        if (e.key === 'Escape') { e.preventDefault(); cerrarModalFrontend(); return; }
+        if (e.key !== 'Tab') { return; }
+        var $focusables = $modal.find('button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]');
+        if ($focusables.length === 0) { return; }
+        var primero = $focusables[0];
+        var ultimo = $focusables[$focusables.length - 1];
+        if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+        else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
     });
 
     $(document).on('click', '.convoca-shifts-preset-btn', function () {

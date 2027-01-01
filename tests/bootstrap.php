@@ -276,7 +276,16 @@ namespace {
     }
 
     if (!\function_exists('wp_date')) {
-        function wp_date($format, $ts = null) { return \date($format, $ts ?? \time()); }
+        /**
+         * Como WordPress: el timestamp es un instante y se pinta en la zona del sitio (`wp_timezone()`).
+         * Antes esto era `date($format, $ts)` y la zona se ignoraba, así que el desplazamiento de horas
+         * locales (issue #93) no se podía ver en la suite.
+         */
+        function wp_date($format, $ts = null) {
+            $ts = $ts ?? \time();
+            $dt = (new \DateTimeImmutable('@' . (int) $ts))->setTimezone(wp_timezone());
+            return $dt->format($format);
+        }
     }
 
     if (!\function_exists('get_the_title')) {
@@ -322,7 +331,14 @@ namespace {
     }
 
     if (!\function_exists('get_post_status')) {
-        function get_post_status($id) { return 'publish'; }
+        function get_post_status($id) {
+            // Como WordPress: si la entrada está en el almacén manda su estado (issue #122: hace
+            // falta poder ver que `wp_update_post()` la ha dejado en `future`).
+            $p = $GLOBALS['_wp_stores']['posts'][ (int) $id ] ?? null;
+            if ( \is_object( $p ) && isset( $p->post_status ) ) { return $p->post_status; }
+            if ( \is_array( $p ) && isset( $p['post_status'] ) ) { return $p['post_status']; }
+            return 'publish';
+        }
     }
 
     if (!\function_exists('wp_insert_post')) {
@@ -346,10 +362,16 @@ namespace {
 
             // El post creado entra en el almacén: si no, una consulta posterior no lo ve y un flujo que
             // importa dos veces la misma fila se cree que solo ha creado una.
+            $estado = $data['post_status'] ?? 'draft';
+            // WP 7.1.5 pasa a `future` lo que nace `publish` con fecha futura (issue #122). La prueba
+            // lo simula con `_sh_wp_futura` para comprobar que el plugin lo devuelve a `publish`.
+            if ( ! empty( $GLOBALS['_sh_wp_futura'] ) && 'publish' === $estado ) {
+                $estado = 'future';
+            }
             $GLOBALS['_wp_stores']['posts'][ $wp_insert_counter ] = (object) array(
                 'ID'          => $wp_insert_counter,
                 'post_type'   => $data['post_type'] ?? 'post',
-                'post_status' => $data['post_status'] ?? 'draft',
+                'post_status' => $estado,
                 'post_title'  => $data['post_title'] ?? '',
                 'post_date'   => $data['post_date'] ?? '',
             );
@@ -362,6 +384,10 @@ namespace {
         function wp_update_post($data) {
             if (isset($data['ID'])) {
                 update_post_meta($data['ID'], '_wp_update_data', $data);
+                // WP 7.1.5 devuelve a `future` un turno futuro en cada actualización (issue #122).
+                if (!empty($GLOBALS['_sh_wp_futura']) && isset($GLOBALS['_wp_stores']['posts'][$data['ID']])) {
+                    $GLOBALS['_wp_stores']['posts'][$data['ID']]->post_status = 'future';
+                }
                 return $data['ID'];
             }
             return wp_insert_post($data);
@@ -387,6 +413,9 @@ namespace {
     if (!\function_exists('esc_attr_e')) { function esc_attr_e($s, $d = 'default') { echo \esc_attr($s); } }
     if (!\function_exists('esc_html')) { function esc_html($s) { return \htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); } }
     if (!\function_exists('esc_attr')) { function esc_attr($s) { return \htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); } }
+    if (!\function_exists('esc_textarea')) { function esc_textarea($s) { return \htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); } }
+    if (!\function_exists('selected')) { function selected($selected, $current = true, $echo = true) { $r = ((string) $selected === (string) $current) ? " selected='selected'" : ''; if ($echo) { echo $r; } return $r; } }
+    if (!\function_exists('checked')) { function checked($checked, $current = true, $echo = true) { $r = ((string) $checked === (string) $current) ? " checked='checked'" : ''; if ($echo) { echo $r; } return $r; } }
     if (!\function_exists('esc_url')) { function esc_url($s) { return $s; } }
     if (!\function_exists('sanitize_text_field')) { function sanitize_text_field($s) { return \is_string($s) ? \trim($s) : ''; } }
     if (!\function_exists('sanitize_textarea_field')) { function sanitize_textarea_field($s) { return \is_string($s) ? \trim($s) : ''; } }
@@ -716,6 +745,8 @@ namespace {
     }
     if (!\function_exists('get_users')) { function get_users($args = []) { return []; } }
     if (!\function_exists('submit_button')) { function submit_button($t = 'Save', $c = 'primary', $n = 'submit', $w = true, $a = []) { echo '<button type="submit">' . \esc_html($t) . '</button>'; } }
+    if (!\function_exists('settings_fields')) { function settings_fields($grupo) {} }
+    if (!\function_exists('do_settings_sections')) { function do_settings_sections($pagina) {} }
     if (!\function_exists('wp_list_pluck')) {
         function wp_list_pluck($list, $field) {
             $r = [];
@@ -812,6 +843,21 @@ namespace {
             public function add_node($nodo) {
                 $this->nodos[ (string) $nodo->id ] = $nodo;
             }
+        }
+    }
+
+    // ─── WP_User class ───────────────────────────────────
+
+    if (!\class_exists('WP_User')) {
+        /** Usuario mínimo, para las rutas que exigen `instanceof WP_User` (p. ej. privacidad). */
+        class WP_User {
+            public $ID = 0;
+            public $display_name = '';
+            public $first_name = '';
+            public $user_email = '';
+            public $user_login = '';
+            public $roles = array();
+            public function __construct($id = 0) { $this->ID = (int) $id; }
         }
     }
 

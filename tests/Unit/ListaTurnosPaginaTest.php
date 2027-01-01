@@ -170,6 +170,8 @@ final class ListaTurnosPaginaTest extends TestCase {
 		$this->assertContains( 'convoca_shifts_exportar_csv_action', $GLOBALS['_sh_admin_nonces'], 'con el nonce que espera el manejador' );
 		$this->assertStringContainsString( 'name="convoca_shifts_action"', $html );
 		$this->assertStringContainsString( 'value="exportar_csv"', $html );
+		$this->assertStringContainsString( 'name="convoca_shifts_exportar_nonce"', $html, 'el nonce del exportar lleva nombre de campo propio (#125)' );
+		$this->assertStringNotContainsString( 'name="_wpnonce"', $html, 'sin el `_wpnonce` que duplica el id de WP_List_Table (#125)' );
 		$this->assertStringContainsString( 'search_id', $html, 'el buscador de la tabla se pinta' );
 	}
 }

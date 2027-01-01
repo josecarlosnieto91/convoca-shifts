@@ -86,46 +86,66 @@ function convoca_shifts_exportar_registro( $email, $pagina = 1 ) {
 		return $vacio;
 	}
 
+	$items = array();
 	$tabla = convoca_shifts_tabla_registro();
 
-	if ( '' === $tabla ) {
-		return $vacio;
-	}
-
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabla propia, valor parametrizado.
-	$filas = $wpdb->get_results(
-		$wpdb->prepare(
-			"SELECT turno_id, action, data, created_at FROM {$tabla} WHERE user_id = %d ORDER BY created_at ASC",
-			(int) $usuario->ID
-		)
-	);
-
-	if ( empty( $filas ) ) {
-		return $vacio;
-	}
-
-	$items = array();
-
-	foreach ( $filas as $fila ) {
-		$items[] = array(
-			'group_id'    => PRIVACIDAD_GRUPO,
-			'group_label' => __( 'Convoca Shifts', 'convoca-shifts' ),
-			'item_id'     => 'turno-' . (int) $fila->turno_id . '-' . md5( (string) $fila->created_at ),
-			'data'        => array(
-				array(
-					'name'  => __( 'Turno', 'convoca-shifts' ),
-					'value' => (string) (int) $fila->turno_id,
-				),
-				array(
-					'name'  => __( 'Acción', 'convoca-shifts' ),
-					'value' => (string) $fila->action,
-				),
-				array(
-					'name'  => __( 'Fecha', 'convoca-shifts' ),
-					'value' => (string) $fila->created_at,
-				),
-			),
+	if ( '' !== $tabla ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabla propia, valor parametrizado.
+		$filas = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT turno_id, action, data, created_at FROM {$tabla} WHERE user_id = %d ORDER BY created_at ASC",
+				(int) $usuario->ID
+			)
 		);
+
+		foreach ( (array) $filas as $fila ) {
+			$items[] = array(
+				'group_id'    => PRIVACIDAD_GRUPO,
+				'group_label' => __( 'Convoca Shifts', 'convoca-shifts' ),
+				'item_id'     => 'turno-' . (int) $fila->turno_id . '-' . md5( (string) $fila->created_at ),
+				'data'        => array(
+					array(
+						'name'  => __( 'Turno', 'convoca-shifts' ),
+						'value' => (string) (int) $fila->turno_id,
+					),
+					array(
+						'name'  => __( 'Acción', 'convoca-shifts' ),
+						'value' => (string) $fila->action,
+					),
+					array(
+						'name'  => __( 'Fecha', 'convoca-shifts' ),
+						'value' => (string) $fila->created_at,
+					),
+				),
+			);
+		}
+	}
+
+	// Faltas sin justificar (issue #97): mapa turno → fecha en usermeta. Se exportan aunque la tabla
+	// del registro no exista todavía.
+	$faltas = get_user_meta( (int) $usuario->ID, '_convoca_no_shows', true );
+	if ( is_array( $faltas ) ) {
+		foreach ( $faltas as $turno_id => $fecha ) {
+			$items[] = array(
+				'group_id'    => PRIVACIDAD_GRUPO,
+				'group_label' => __( 'Convoca Shifts', 'convoca-shifts' ),
+				'item_id'     => 'falta-' . (int) $turno_id . '-' . (string) $fecha,
+				'data'        => array(
+					array(
+						'name'  => __( 'Falta sin justificar en el turno', 'convoca-shifts' ),
+						'value' => (string) (int) $turno_id,
+					),
+					array(
+						'name'  => __( 'Fecha de la falta', 'convoca-shifts' ),
+						'value' => (string) $fecha,
+					),
+				),
+			);
+		}
+	}
+
+	if ( empty( $items ) ) {
+		return $vacio;
 	}
 
 	return array(
@@ -157,24 +177,31 @@ function convoca_shifts_borrar_registro( $email, $pagina = 1 ) {
 		return $sin_nada;
 	}
 
-	$tabla = convoca_shifts_tabla_registro();
+	$items_removed = false;
+	$tabla         = convoca_shifts_tabla_registro();
 
-	if ( '' === $tabla ) {
-		return $sin_nada;
+	if ( '' !== $tabla ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabla propia, valor parametrizado.
+		$borradas      = $wpdb->delete(
+			$tabla,
+			array( 'user_id' => (int) $usuario->ID ),
+			array( '%d' )
+		);
+		$items_removed = (int) $borradas > 0;
 	}
-
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabla propia, valor parametrizado.
-	$borradas = $wpdb->delete(
-		$tabla,
-		array( 'user_id' => (int) $usuario->ID ),
-		array( '%d' )
-	);
 
 	// El secreto del feed también es de esa persona.
 	delete_user_meta( (int) $usuario->ID, '_convoca_shifts_ics_secreto' );
 
+	// Y sus faltas sin justificar (issue #97): se borran aunque la tabla del registro no exista.
+	$faltas = get_user_meta( (int) $usuario->ID, '_convoca_no_shows', true );
+	if ( '' !== $faltas && array() !== $faltas ) {
+		delete_user_meta( (int) $usuario->ID, '_convoca_no_shows' );
+		$items_removed = true;
+	}
+
 	return array(
-		'items_removed'  => (int) $borradas > 0,
+		'items_removed'  => $items_removed,
 		'items_retained' => false,
 		'messages'       => array(),
 		'done'           => true,

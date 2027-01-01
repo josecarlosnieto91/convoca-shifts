@@ -334,6 +334,29 @@ class Importador {
 				continue;
 			}
 
+			// Existe en WordPress pero no está en la lista de personas asignables (issue #95, resto de
+			// #88): `convoca_shifts_insert_turno()` lo descartaría en silencio y el turno saldría sin
+			// responsable ni monitor. Mejor rechazar la fila y decirlo.
+			$persona_no_asignable = false;
+			$contextos            = array(
+				'responsable' => 'voluntario',
+				'monitor'     => 'monitor',
+			);
+			foreach ( $contextos as $papel => $contexto ) {
+				if ( $personas[ $papel ] > 0 && ! Personas_Asignables::permitida( (int) $personas[ $papel ], $contexto ) ) {
+					$persona_no_asignable = true;
+					$errores[]            = sprintf(
+						/* translators: 1: papel (responsable o monitor), 2: valor leído. */
+						__( 'La persona «%2$s» existe pero no es asignable como %1$s: no está en la lista de personas asignables.', 'convoca-shifts' ),
+						$papel,
+						(string) ( $fila[ $papel ] ?? '' )
+					);
+				}
+			}
+			if ( $persona_no_asignable ) {
+				continue;
+			}
+
 			if ( self::ya_existe( (string) $fila['fecha'], (string) $fila['hora_inicio'] ) ) {
 				++$repetidos;
 				continue;

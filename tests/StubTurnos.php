@@ -28,6 +28,10 @@ if ( ! function_exists( 'wp_publish_post' ) ) {
 	 */
 	function wp_publish_post( $post_id ) {
 		$GLOBALS['_sh_publicados'][] = (int) $post_id;
+		// Como WordPress: publicar deja el estado en `publish` (issue #122).
+		if ( isset( $GLOBALS['_wp_stores']['posts'][ (int) $post_id ] ) ) {
+			$GLOBALS['_wp_stores']['posts'][ (int) $post_id ]->post_status = 'publish';
+		}
 	}
 }
 

@@ -100,6 +100,34 @@ final class RestApiProximoTest extends TestCase {
 		$this->assertStringContainsString( $texto, $r->get_data()['texto'] );
 	}
 
+	/**
+	 * Un turno con la meta de responsable vacía (`''`) es libre también para `proximo-libre` (issue #96):
+	 * los dos endpoints tienen que decir lo mismo.
+	 */
+	public function test_un_turno_con_responsable_vacio_es_libre(): void {
+		$ts     = time() + 3600;
+		$inicio = gmdate( 'Y-m-d H:i:s', $ts );
+
+		$this->turnos(
+			array(
+				7 => (object) array(
+					'ID'        => 7,
+					'post_type' => 'centro_turno',
+					'post_date' => $inicio,
+				),
+			)
+		);
+		$GLOBALS['_wp_stores']['post_meta'][7] = array(
+			'_fecha_inicio'   => $inicio,
+			'_estado'         => 'abierto_disponible',
+			'_id_responsable' => '',
+		);
+
+		$r = \Convoca\Shifts\convoca_shifts_rest_get_proximo_libre( new \WP_REST_Request() );
+
+		$this->assertTrue( $r->get_data()['encontrado'], 'un responsable vacío es un turno libre' );
+	}
+
 	// El respaldo `convoca_shifts_fecha_legible()` NO se prueba aquí: la consulta filtra por
 	// `_fecha_inicio > ahora`, así que un turno encontrado siempre tiene esa meta. La rama es defensiva
 	// y queda sin cubrir a propósito, en vez de sembrar un estado que la propia consulta no devuelve.

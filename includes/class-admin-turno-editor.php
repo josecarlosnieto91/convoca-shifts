@@ -123,12 +123,11 @@ class Convoca_Shifts_Admin_Turno_Editor {
 		$fecha_inicio_meta = $is_edit ? get_post_meta( $post_id, '_fecha_inicio', true ) : '';
 		$post_date         = $post instanceof \WP_Post ? $post->post_date : '';
 
-		// Si no hay fecha guardada ni post del que tirar, el editor abre con la fecha actual.
-		$ts_inicio = $fecha_inicio_meta ? strtotime( (string) $fecha_inicio_meta ) : strtotime( $post_date );
-		$ts_inicio = false === $ts_inicio ? time() : $ts_inicio;
+		// La meta está en hora local del sitio: se lee tal cual, sin strtotime()+wp_date() (issue #93).
+		$dt_inicio = convoca_shifts_fecha_local( (string) ( $fecha_inicio_meta ?: $post_date ) );
 
-		$fecha    = $is_edit ? (string) wp_date( 'Y-m-d', $ts_inicio ) : (string) wp_date( 'Y-m-d' );
-		$hora_ini = $is_edit ? (string) wp_date( 'H:i', $ts_inicio ) : (string) wp_date( 'H:i' );
+		$fecha    = ( $is_edit && $dt_inicio ) ? $dt_inicio->format( 'Y-m-d' ) : (string) wp_date( 'Y-m-d' );
+		$hora_ini = ( $is_edit && $dt_inicio ) ? $dt_inicio->format( 'H:i' ) : (string) wp_date( 'H:i' );
 		$hora_fin = $is_edit ? ( get_post_meta( $post_id, '_hora_fin', true ) ?: '' ) : '';
 
 		$estado         = $is_edit ? get_post_meta( $post_id, '_estado', true ) : 'abierto_disponible';
@@ -172,9 +171,9 @@ class Convoca_Shifts_Admin_Turno_Editor {
 
 				<div class="convoca-grid-2">
 
-					<h3 style="grid-column:1/-1;margin:0 0 1rem 0;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
+					<h2 style="grid-column:1/-1;margin:0 0 1rem 0;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
 						<?php esc_html_e( 'Datos del Turno', 'convoca-shifts' ); ?>
-					</h3>
+					</h2>
 
 					<div class="convoca-field">
 						<label for="convoca_shifts_fecha"><?php esc_html_e( 'Fecha', 'convoca-shifts' ); ?></label>
@@ -193,8 +192,30 @@ class Convoca_Shifts_Admin_Turno_Editor {
 
 					<div class="convoca-field">
 						<label for="convoca_shifts_id_responsable"><?php esc_html_e( 'Responsable', 'convoca-shifts' ); ?></label>
+						<?php
+						// Si la persona guardada no está en la lista de asignables (p. ej. un turno heredado),
+						// se ofrece igualmente seleccionada para no perderla al guardar (issue #104).
+						$responsable_legado = null;
+						if ( $id_responsable > 0 ) {
+							$en_lista = false;
+							foreach ( $voluntarios as $v ) {
+								if ( (int) $v->ID === $id_responsable ) {
+									$en_lista = true;
+									break;
+								}
+							}
+							if ( ! $en_lista ) {
+								$responsable_legado = get_userdata( $id_responsable );
+							}
+						}
+						?>
 						<select id="convoca_shifts_id_responsable" name="convoca_shifts_id_responsable">
 							<option value="0"><?php esc_html_e( '— Sin asignar —', 'convoca-shifts' ); ?></option>
+							<?php if ( $responsable_legado ) : ?>
+								<option value="<?php echo (int) $responsable_legado->ID; ?>" selected="selected">
+									<?php echo esc_html( ( ! empty( $responsable_legado->first_name ) ? $responsable_legado->first_name : $responsable_legado->display_name ) . ' (@' . $responsable_legado->user_login . ')' ); ?>
+								</option>
+							<?php endif; ?>
 							<?php
 							foreach ( $voluntarios as $v ) :
 								$nombre = ! empty( $v->first_name ) ? $v->first_name : $v->display_name;
@@ -209,9 +230,9 @@ class Convoca_Shifts_Admin_Turno_Editor {
 						<?php endif; ?>
 					</div>
 
-					<h3 style="grid-column:1/-1;margin-top:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
+					<h2 style="grid-column:1/-1;margin-top:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
 						<?php esc_html_e( 'Estado y Actividad', 'convoca-shifts' ); ?>
-					</h3>
+					</h2>
 
 					<div class="convoca-field">
 						<label for="convoca_shifts_estado"><?php esc_html_e( 'Estado del centro', 'convoca-shifts' ); ?></label>
@@ -219,6 +240,7 @@ class Convoca_Shifts_Admin_Turno_Editor {
 							<option value="abierto_disponible" <?php selected( $estado, 'abierto_disponible' ); ?>><?php esc_html_e( '🟡 Pendiente (Abierto)', 'convoca-shifts' ); ?></option>
 							<option value="abierto_ocupado" <?php selected( $estado, 'abierto_ocupado' ); ?>><?php esc_html_e( '🔵 Ocupado (Actividad)', 'convoca-shifts' ); ?></option>
 							<option value="cerrado" <?php selected( $estado, 'cerrado' ); ?>><?php esc_html_e( '🔴 Cerrado', 'convoca-shifts' ); ?></option>
+							<option value="cubierto" <?php selected( $estado, 'cubierto' ); ?>><?php esc_html_e( '🟢 Cubierto', 'convoca-shifts' ); ?></option>
 						</select>
 					</div>
 
@@ -258,9 +280,9 @@ class Convoca_Shifts_Admin_Turno_Editor {
 						</div>
 					</div>
 
-					<h3 style="grid-column:1/-1;margin-top:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
+					<h2 style="grid-column:1/-1;margin-top:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
 						<?php esc_html_e( 'Seguimiento', 'convoca-shifts' ); ?>
-					</h3>
+					</h2>
 
 					<div class="convoca-field" style="grid-column:1/-1;">
 						<label for="convoca_shifts_estado_real"><?php esc_html_e( 'Estado de asistencia', 'convoca-shifts' ); ?></label>
@@ -333,7 +355,7 @@ class Convoca_Shifts_Admin_Turno_Editor {
 
 		// H-140: listas blancas, fecha y horas válidas, y horario dentro de apertura/cierre.
 		$estados_reales = array( 'pendiente', 'realizado', 'no_asistio', 'justificada', 'cancelada_aviso' );
-		$estados_turno  = array( 'abierto_disponible', 'abierto_ocupado', 'cerrado', 'cancelado' );
+		$estados_turno  = array( 'abierto_disponible', 'abierto_ocupado', 'cerrado', 'cancelado', 'cubierto' );
 
 		if ( ! in_array( $estado, $estados_turno, true ) ) {
 			$estado = 'abierto_disponible';
@@ -397,7 +419,7 @@ class Convoca_Shifts_Admin_Turno_Editor {
 
 		if ( $is_edit ) {
 			// Update existing post.
-			wp_update_post(
+			convoca_shifts_actualizar_turno(
 				array(
 					'ID'            => $post_id,
 					'post_date'     => $datetime_str,
@@ -419,6 +441,8 @@ class Convoca_Shifts_Admin_Turno_Editor {
 			if ( ! $post_id ) {
 				wp_die( esc_html__( 'Error al crear el turno.', 'convoca-shifts' ) );
 			}
+			// WP 7.1.5 deja en `future` lo que nace con fecha futura aunque se pida `publish` (#122).
+			convoca_shifts_mantener_publicado( (int) $post_id );
 		}
 
 		// Save meta.

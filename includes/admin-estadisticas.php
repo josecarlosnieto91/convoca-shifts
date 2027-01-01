@@ -94,7 +94,7 @@ function convoca_shifts_estadisticas_page(): void {
 			<tbody>
 				<?php
 				if ( empty( $all_uids ) ) {
-					echo '<tr><td colspan="5">' . esc_html__( 'No hay voluntarios registrados aún.', 'convoca-shifts' ) . '</td></tr>';
+					echo '<tr><td colspan="7">' . esc_html__( 'No hay voluntarios registrados aún.', 'convoca-shifts' ) . '</td></tr>';
 				} else {
 					foreach ( $all_uids as $user_id ) {
 						$user = get_userdata( $user_id );
@@ -173,10 +173,15 @@ function convoca_shifts_estadisticas_page(): void {
 							$l_turno_title = $log->turno_id ? 'Turno ID: ' . $log->turno_id : '---';
 						}
 						?>
+						<?php
+						$dt_log = convoca_shifts_fecha_local( (string) $log->created_at );
+						/* translators: %s: fecha del registro (hora local del sitio). */
+						$log_fecha = $dt_log ? $dt_log->format( 'd/m/Y H:i' ) : (string) $log->created_at;
+						?>
 						<tr>
-							<td><?php echo esc_html( (string) wp_date( 'd/m/Y H:i', (int) strtotime( (string) $log->created_at ) ) ); ?></td>
+							<td><?php echo esc_html( $log_fecha ); ?></td>
 							<td><strong><?php echo esc_html( $l_user_name ); ?></strong></td>
-							<td><span class="convoca-shifts-log-badge convoca-shifts-log-<?php echo esc_attr( $log->action ); ?>"><?php echo esc_html( $log->action ); ?></span></td>
+							<td><span class="convoca-shifts-log-badge convoca-shifts-log-<?php echo esc_attr( $log->action ); ?>"><?php echo esc_html( convoca_shifts_get_action_label( (string) $log->action ) ); ?></span></td>
 							<td><?php echo esc_html( $l_turno_title ); ?></td>
 						</tr>
 					<?php endforeach; ?>
@@ -258,7 +263,11 @@ function convoca_shifts_preload_voluntario_stats(): array {
 			'realizados'   => (int) $row->realizados,
 			'no_asistio'   => (int) $row->no_asistio,
 			'total_horas'  => 0,
-			'ultimo_turno' => $row->ultimo_turno_date ? wp_date( 'd/m/Y', strtotime( $row->ultimo_turno_date ) ) : '',
+			'ultimo_turno' => ( function ( $valor ) {
+				// La fecha de `_fecha_inicio` está en hora local del sitio (issue #93).
+				$dt = $valor ? convoca_shifts_fecha_local( (string) $valor ) : null;
+				return $dt ? $dt->format( 'd/m/Y' ) : '';
+			} )( $row->ultimo_turno_date ),
 		);
 	}
 
@@ -343,6 +352,11 @@ function convoca_shifts_get_action_label( mixed $action ) {
 		'turno_liberado'      => __( 'Liberado', 'convoca-shifts' ),
 		'turno_asignado'      => __( 'Asignado (Admin)', 'convoca-shifts' ),
 		'turno_desasignado'   => __( 'Desasignado (Admin)', 'convoca-shifts' ),
+		'turno_actualizado'   => __( 'Actualizado', 'convoca-shifts' ),
+		'asistencia_bulk'     => __( 'Asistencia (en bloque)', 'convoca-shifts' ),
+		'conflicto_horario_detectado' => __( 'Conflicto de horario', 'convoca-shifts' ),
+		'exportacion_csv'     => __( 'Exportación CSV', 'convoca-shifts' ),
+		'log_debug_conflict'  => __( 'Conflicto (depuración)', 'convoca-shifts' ),
 		'asistencia_ok'       => __( 'Asistencia OK', 'convoca-shifts' ),
 		'asistencia_no'       => __( 'No asistió', 'convoca-shifts' ),
 		'voluntario_aprobado' => __( 'Voluntario Aprobado', 'convoca-shifts' ),

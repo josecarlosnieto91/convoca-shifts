@@ -83,10 +83,13 @@ final class TransaccionesYExportacionTest extends TestCase {
 		$cuerpo = substr( $fuente, $ini, 1200 );
 
 		$pos_cap   = strpos( $cuerpo, "current_user_can( 'convoca_shifts_manage_turnos' )" );
-		$pos_nonce = strpos( $cuerpo, "check_admin_referer( 'convoca_shifts_exportar_csv_action' )" );
+		// El nonce de exportación puede llamarse con nombre de campo propio según el formulario (#114);
+		// lo que importa es que la comprobación del nonce siga DESPUÉS de la capacidad.
+		$pos_nonce = strpos( $cuerpo, 'check_admin_referer(' );
 
 		$this->assertNotFalse( $pos_cap );
 		$this->assertNotFalse( $pos_nonce );
+		$this->assertStringContainsString( "convoca_shifts_exportar_csv_action", $cuerpo );
 		$this->assertLessThan( $pos_nonce, $pos_cap );
 	}
 
