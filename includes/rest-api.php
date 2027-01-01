@@ -360,7 +360,7 @@ function convoca_shifts_rest_apuntarse_turno( WP_REST_Request $request ) {
 		$wpdb->prepare(
 			"UPDATE {$wpdb->postmeta} SET meta_value = %d
          WHERE post_id = %d AND meta_key = '_id_responsable'
-           AND meta_value = '0'",
+           AND meta_value IN ( '0', '' )",
 			$user_id,
 			$post_id
 		)
@@ -638,7 +638,7 @@ function convoca_shifts_rest_apuntarse_proximo( WP_REST_Request $request ) {
 	$rows = $wpdb->query(
 		$wpdb->prepare(
 			"UPDATE {$wpdb->postmeta} SET meta_value = %d
-         WHERE post_id = %d AND meta_key = '_id_responsable' AND meta_value = '0'",
+         WHERE post_id = %d AND meta_key = '_id_responsable' AND meta_value IN ( '0', '' )",
 			$user_id,
 			$turno_id
 		)
@@ -752,6 +752,11 @@ function convoca_shifts_rest_get_proximo_libre( WP_REST_Request $request ) {
 					'key'     => '_id_responsable',
 					'value'   => 0,
 					'type'    => 'NUMERIC',
+					'compare' => '=',
+				),
+				array(
+					'key'     => '_id_responsable',
+					'value'   => '',
 					'compare' => '=',
 				),
 				array(

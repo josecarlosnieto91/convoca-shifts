@@ -162,6 +162,22 @@ final class RestApiApuntarseTest extends TestCase {
 	}
 
 	/**
+	 * Un turno con `_id_responsable = ''` (cadena vacía) se asigna igual (issue #96, resto de #75): el
+	 * UPDATE tiene que aceptar `'0'` y `''`.
+	 */
+	public function test_un_turno_con_responsable_vacio_se_asigna(): void {
+		$this->turno( 7, 'abierto_disponible', $this->futuro() );
+		$GLOBALS['_wp_stores']['post_meta'][7]['_id_responsable'] = '';
+		$GLOBALS['_sh_db']['get_var_cola'] = array( '', null );
+
+		$r = $this->apuntarse( 7 );
+
+		$this->assertTrue( $r->get_data()['success'], 'no puede responder 409 a un turno vacío' );
+		$sql = implode( "\n", $GLOBALS['_sh_db']['consultas'] );
+		$this->assertStringContainsString( "meta_value IN ( '0', '' )", $sql, 'el UPDATE acepta también la cadena vacía' );
+	}
+
+	/**
 	 * Un turno sembrado sin `_id_responsable` se puede asignar y queda con una sola meta.
 	 */
 	public function test_un_turno_sin_la_meta_se_asigna_igual(): void {

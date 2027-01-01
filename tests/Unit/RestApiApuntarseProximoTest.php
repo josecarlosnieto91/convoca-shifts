@@ -134,6 +134,26 @@ final class RestApiApuntarseProximoTest extends TestCase {
 	}
 
 	/**
+	 * Un turno con `_id_responsable = ''` no se queda atascado en 409 (issue #96): el UPDATE acepta `'0'` y `''`.
+	 */
+	public function test_un_turno_con_responsable_vacio_se_asigna(): void {
+		$this->turno( 7, '2026-10-26 10:00:00', '10:00' );
+		$GLOBALS['_wp_stores']['post_meta'][7]['_id_responsable'] = '';
+		$GLOBALS['_sh_db']['get_var_cola']    = array( '7', null );
+		$GLOBALS['_wp_stores']['usuarios'][1] = (object) array(
+			'ID'           => 1,
+			'display_name' => 'Ada',
+			'first_name'   => 'Ada',
+		);
+
+		$r = $this->apuntarse();
+
+		$this->assertTrue( $r->get_data()['success'] );
+		$sql = implode( "\n", $GLOBALS['_sh_db']['consultas'] );
+		$this->assertStringContainsString( "meta_value IN ( '0', '' )", $sql );
+	}
+
+	/**
 	 * Un turno marcado sin hora dice solo el día: no se inventa una hora (shifts#20).
 	 */
 	public function test_un_turno_sin_hora(): void {
