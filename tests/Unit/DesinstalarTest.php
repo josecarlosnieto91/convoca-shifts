@@ -106,6 +106,23 @@ final class DesinstalarTest extends TestCase {
 	}
 
 	/**
+	 * La marca de «aviso de rol descartado» de cada administrador también se borra (issue #98).
+	 */
+	public function test_borra_la_meta_del_aviso_de_rol(): void {
+		$GLOBALS['_wp_stores']['options']['convoca_uninstall_keep_data'] = 0;
+		$GLOBALS['_wp_stores']['user_meta'][1]['_convoca_shifts_role_notice_dismissed'] = 1700000000;
+
+		$this->desinstalar();
+
+		$this->assertArrayNotHasKey(
+			'_convoca_shifts_role_notice_dismissed',
+			$GLOBALS['_wp_stores']['user_meta'][1] ?? array(),
+			'desinstalar no puede dejar la meta del aviso de rol'
+		);
+		unset( $GLOBALS['_wp_stores']['user_meta'][1] );
+	}
+
+	/**
 	 * Sin `WP_UNINSTALL_PLUGIN` no toca nada: se comprueba en un proceso aparte porque corta con `exit`.
 	 */
 	public function test_sin_wp_uninstall_plugin_no_hace_nada(): void {
