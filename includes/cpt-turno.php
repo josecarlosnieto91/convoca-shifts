@@ -1104,7 +1104,7 @@ function convoca_shifts_generar_turnos_page(): void {
 						<th scope="row"><?php esc_html_e( 'Configuración diaria', 'convoca-shifts' ); ?></th>
 						<td>
 							<?php
-							$dias_semana = array(
+							$dias_semana      = array(
 								0 => __( 'Lunes', 'convoca-shifts' ),
 								1 => __( 'Martes', 'convoca-shifts' ),
 								2 => __( 'Miércoles', 'convoca-shifts' ),
@@ -1113,6 +1113,7 @@ function convoca_shifts_generar_turnos_page(): void {
 								5 => __( 'Sábado', 'convoca-shifts' ),
 								6 => __( 'Domingo', 'convoca-shifts' ),
 							);
+							$monitores_semana = Personas_Asignables::lista( 'monitor' );
 							foreach ( $dias_semana as $index => $nombre ) {
 								echo '<div style="margin-bottom: 10px; padding: 10px; background: #f9f9f9; border: 1px solid #ddd; display: flex; flex-direction: column; gap: 5px;">';
 								echo '<label><input type="checkbox" name="dias[' . esc_attr( (string) $index ) . '][activo]" value="1"> <strong>' . esc_html( $nombre ) . '</strong></label>';
@@ -1136,16 +1137,17 @@ function convoca_shifts_generar_turnos_page(): void {
 										'hide_empty'       => false,
 									)
 								);
-								wp_dropdown_categories(
-									array(
-										'show_option_none' => __( '— Monitor/a —', 'convoca-shifts' ),
-										'id'               => 'convoca_shifts_monitor_select',
-										'name'             => 'dias[' . esc_attr( (string) $index ) . '][monitor_id]',
-										'orderby'          => 'name',
-										'hierarchical'     => true,
-										'hide_empty'       => false,
-									)
-								);
+								// Monitor/a de `Personas_Asignables::lista( 'monitor' )` (issue #94): antes era otro
+								// `wp_dropdown_categories()` sin taxonomía, que listaba las CATEGORÍAS del blog y
+								// podía asignar el monitor equivocado (o ninguno) al pasar el term_id como usuario.
+								$monitor_select_id = 'convoca_shifts_monitor_select_' . (int) $index;
+								echo '<label for="' . esc_attr( $monitor_select_id ) . '" class="screen-reader-text">' . esc_html( sprintf( /* translators: %s: nombre del día */ __( 'Monitor/a del %s', 'convoca-shifts' ), $nombre ) ) . '</label>';
+								echo '<select id="' . esc_attr( $monitor_select_id ) . '" name="dias[' . esc_attr( (string) $index ) . '][monitor_id]">';
+								echo '<option value="0">' . esc_html__( '— Monitor/a —', 'convoca-shifts' ) . '</option>';
+								foreach ( $monitores_semana as $monitor ) {
+									echo '<option value="' . (int) $monitor->ID . '">' . esc_html( (string) $monitor->display_name ) . '</option>';
+								}
+								echo '</select>';
 								echo '</div>';
 								echo '<label><input type="checkbox" name="dias[' . esc_attr( (string) $index ) . '][apoyo]" value="1"> 🛟 Necesita apoyo</label>';
 								echo '</div></div>';
