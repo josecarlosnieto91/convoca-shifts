@@ -138,9 +138,9 @@ function convoca_shifts_render_frontend_modal(): void {
 	}
 	?>
 	<!-- Modal for Frontend Creation (Moved to footer for proper fixed positioning) -->
-	<div id="convoca-shifts-frontend-modal" class="convoca-shifts-modal" style="display:none;">
+	<div id="convoca-shifts-frontend-modal" class="convoca-shifts-modal" role="dialog" aria-modal="true" aria-labelledby="convoca-shifts-fe-modal-title" style="display:none;">
 		<div class="convoca-shifts-modal-content">
-			<span class="convoca-shifts-close-frontend" style="float:right; cursor:pointer; font-size:24px;">&times;</span>
+			<button type="button" class="convoca-shifts-close-frontend" aria-label="<?php esc_attr_e( 'Cerrar', 'convoca-shifts' ); ?>" style="float:right; cursor:pointer; font-size:24px;">&times;</button>
 			<h2 id="convoca-shifts-fe-modal-title"><?php esc_html_e( 'Crear Nuevo Turno', 'convoca-shifts' ); ?></h2>
 			<hr>
 			<div class="convoca-shifts-form-group">
@@ -155,18 +155,18 @@ function convoca_shifts_render_frontend_modal(): void {
 			<div id="convoca-shifts-custom-time-fields" style="display:none; margin-top:15px; padding:15px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
 				<div class="convoca-shifts-form-row" style="margin-bottom:0;">
 					<div class="convoca-shifts-form-group" style="margin-bottom:0;">
-						<label><?php esc_html_e( 'Hora Inicio', 'convoca-shifts' ); ?></label>
+						<label for="fe_h_start"><?php esc_html_e( 'Hora Inicio', 'convoca-shifts' ); ?></label>
 						<input type="time" id="fe_h_start" value="10:00" step="900">
 					</div>
 					<div class="convoca-shifts-form-group" style="margin-bottom:0;">
-						<label><?php esc_html_e( 'Hora Fin', 'convoca-shifts' ); ?></label>
+						<label for="fe_h_end"><?php esc_html_e( 'Hora Fin', 'convoca-shifts' ); ?></label>
 						<input type="time" id="fe_h_end" value="13:00" step="900">
 					</div>
 				</div>
 			</div>
 
 			<div class="convoca-shifts-form-group">
-				<label><?php esc_html_e( 'Estado', 'convoca-shifts' ); ?></label>
+				<label for="fe_estado"><?php esc_html_e( 'Estado', 'convoca-shifts' ); ?></label>
 				<?php if ( current_user_can( 'manage_options' ) ) : ?>
 				<select id="fe_estado" style="width:100%;">
 					<option value="abierto_disponible">🟡 <?php esc_html_e( 'Pendiente', 'convoca-shifts' ); ?></option>

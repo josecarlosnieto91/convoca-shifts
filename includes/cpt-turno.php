@@ -149,7 +149,7 @@ function convoca_shifts_estados_turno(): array {
 		'cerrado'            => array(
 			'label' => __( '🔴 Cerrado', 'convoca-shifts' ),
 			'badge' => 'convoca-badge--error',
-			'color' => '#e74c3c',
+			'color' => '#c0392b',
 			'text'  => '#ffffff',
 		),
 		'cubierto'           => array(
@@ -1155,19 +1155,22 @@ function convoca_shifts_generar_turnos_page(): void {
 								echo '<div style="margin-bottom: 10px; padding: 10px; background: #f9f9f9; border: 1px solid #ddd; display: flex; flex-direction: column; gap: 5px;">';
 								echo '<label><input type="checkbox" name="dias[' . esc_attr( (string) $index ) . '][activo]" value="1"> <strong>' . esc_html( $nombre ) . '</strong></label>';
 								echo '<div style="margin-left: 20px; display: flex; align-items: center; gap: 10px;">';
-								echo '<input type="time" name="dias[' . esc_attr( (string) $index ) . '][hora_inicio]" placeholder="17:00">';
+								echo '<input type="time" name="dias[' . esc_attr( (string) $index ) . '][hora_inicio]" placeholder="17:00" aria-label="' . esc_attr( sprintf( /* translators: %s: nombre del día */ __( 'Hora inicio del %s', 'convoca-shifts' ), $nombre ) ) . '">';
 								echo '<span>a</span>';
-								echo '<input type="time" name="dias[' . esc_attr( (string) $index ) . '][hora_fin]" placeholder="21:00">';
+								echo '<input type="time" name="dias[' . esc_attr( (string) $index ) . '][hora_fin]" placeholder="21:00" aria-label="' . esc_attr( sprintf( /* translators: %s: nombre del día */ __( 'Hora fin del %s', 'convoca-shifts' ), $nombre ) ) . '">';
 								echo '<select name="dias[' . esc_attr( (string) $index ) . '][estado]" class="convoca-shifts-estado-selector" aria-label="' . esc_attr( sprintf( /* translators: %d: número de día */ __( 'Estado del día %d', 'convoca-shifts' ), (int) $index + 1 ) ) . '">';
 								echo '<option value="abierto_disponible">' . esc_html__( '🟡 Pendiente (Disponible)', 'convoca-shifts' ) . '</option>';
 								echo '<option value="abierto_ocupado">' . esc_html__( '🔵 Ocupado (Actividad)', 'convoca-shifts' ) . '</option>';
 								echo '<option value="cerrado">' . esc_html__( '🔴 Cerrado', 'convoca-shifts' ) . '</option>';
 								echo '</select>';
 								echo '<div class="convoca-shifts-ocupado-extra" style="display:none; flex-direction: column; gap: 5px; margin-top: 5px; background: #fff; padding: 5px; border: 1px solid #dcdcde;">';
+								$actividad_select_id = 'convoca_shifts_actividad_select_' . (int) $index;
+								echo '<label for="' . esc_attr( $actividad_select_id ) . '" class="screen-reader-text">' . esc_html( sprintf( /* translators: %s: nombre del día */ __( 'Actividad del %s', 'convoca-shifts' ), $nombre ) ) . '</label>';
 								wp_dropdown_categories(
 									array(
 										'show_option_none' => __( '— Actividad —', 'convoca-shifts' ),
 										'taxonomy'         => 'convoca_shifts_actividad',
+										'id'               => $actividad_select_id,
 										'name'             => 'dias[' . esc_attr( (string) $index ) . '][actividad_id]',
 										'orderby'          => 'name',
 										'hierarchical'     => true,

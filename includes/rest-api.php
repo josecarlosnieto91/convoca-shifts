@@ -176,12 +176,12 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 			$responsable_id = (int) get_post_meta( $post_id, '_id_responsable', true );
 			$necesita_apoyo = get_post_meta( $post_id, '_necesita_apoyo', true );
 
-			$title        = get_the_title();
-			$estados      = convoca_shifts_estados_turno();
+			$title         = get_the_title();
+			$estados       = convoca_shifts_estados_turno();
 			$estado_visual = ( 'abierto_disponible' === $estado && $responsable_id > 0 ) ? 'cubierto' : $estado;
-			$info_estado  = $estados[ $estado_visual ] ?? $estados['abierto_disponible'];
-			$color        = $info_estado['color'];
-			$text_color   = $info_estado['text'];
+			$info_estado   = $estados[ $estado_visual ] ?? $estados['abierto_disponible'];
+			$color         = $info_estado['color'];
+			$text_color    = $info_estado['text'];
 
 			if ( $estado === 'cerrado' ) {
 				$title = '🔴 Centro Cerrado';

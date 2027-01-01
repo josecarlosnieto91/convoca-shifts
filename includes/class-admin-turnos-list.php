@@ -342,7 +342,9 @@ class Admin_Turnos_List extends \WP_List_Table {
 			)
 		);
 
-		$this->_column_headers = array( $this->get_columns(), array(), $this->get_sortable_columns() );
+		// La cuarta entrada es la columna primaria (issue #113): sin ella WordPress no marca ninguna
+		// celda como `column-primary` y en móvil el listado se queda en la casilla de selección.
+		$this->_column_headers = array( $this->get_columns(), array(), $this->get_sortable_columns(), 'fecha' );
 	}
 
 	public function extra_tablenav( $which ): void {

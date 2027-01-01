@@ -10,6 +10,8 @@
 	--conv-highlight: #8a6500;
 	--conv-ok: #0a7c3f;
 	--conv-accent-alt: #3858e9;
+	/* Naranja oscuro para botones con texto blanco: contraste AA (issue #112). */
+	--conv-accent-cta: #9a4a00;
 	--conv-font-display: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 	--conv-font-body: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -161,7 +163,7 @@
 
 /* Quick action button */
 .convoca-shifts-btn-proximo {
-    background: var(--conv-accent);
+    background: var(--conv-accent-cta);
     color: #fff;
     border: none;
     padding: 12px 20px;
@@ -175,7 +177,7 @@
     transition: background 0.2s;
 }
 .convoca-shifts-btn-proximo:hover {
-    background: var(--conv-accent);
+    background: var(--conv-accent-cta);
 }
 .convoca-shifts-btn-proximo:disabled {
     background: #ccc;
@@ -357,8 +359,8 @@
 }
 
 .convoca-shifts-preset-btn.active {
-    border-color: var(--conv-accent);
-    background: var(--conv-accent);
+    border-color: var(--conv-accent-cta);
+    background: var(--conv-accent-cta);
     color: #fff;
 }
 
@@ -404,7 +406,7 @@
 .convoca-shifts-modal-footer .convoca-shifts-fe-cancel,
 .convoca-shifts-modal-footer .convoca-shifts-cancel-btn {
     background: var(--conv-border) !important;
-    color: #64748b !important;
+    color: #1d2327 !important;
     border: 1px solid var(--conv-muted) !important;
 }
 
@@ -679,6 +681,33 @@
     transition: all 0.2s ease;
 }
 
+/* Cada día del Turno Rápido es un botón que ocupa la celda (issue #107). */
+.convoca-shifts-day-btn {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+    width: 100%; height: 100%; min-height: 84px;
+    border: 0; background: transparent; padding: 6px; margin: 0;
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.convoca-shifts-day-btn:focus-visible { outline: 2px solid var(--conv-accent); outline-offset: -2px; }
+.convoca-shifts-day-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--conv-accent); }
+.convoca-shifts-day-btn--disabled { cursor: default; }
+.convoca-shifts-day-content { display: flex; flex-direction: column; gap: 2px; font-size: 0.72em; line-height: 1.2; }
+.convoca-shifts-day-turno { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+/* Reflujo a 320 px (issue #113): las tres pantallas caben sin scroll horizontal. */
+@media (max-width: 480px) {
+    .convoca-shifts-calendar-wrapper,
+    #convoca-shifts-admin-calendar-container { max-width: 100% !important; }
+    #convoca-shifts-admin-calendar-container { padding: 10px !important; }
+    #convoca-shifts-calendar-grid { overflow-x: auto; }
+    #convoca-shifts-calendar-grid th,
+    #convoca-shifts-calendar-grid td { padding: 4px; }
+    #convoca-shifts-calendar-grid .convoca-shifts-day-btn { padding: 3px; min-height: 64px; }
+    input[type="file"] { max-width: 100%; }
+    .convoca-shifts-ocupado-extra { flex-wrap: wrap; max-width: 100%; }
+    .wrap select { max-width: 100%; }
+}
+
 .convoca-shifts-future-day { background: var(--conv-bg); cursor: pointer; }
 .convoca-shifts-future-day:hover { background: var(--conv-border); box-shadow: inset 0 0 10px rgba(59, 130, 246, 0.1); transform: scale(1.01); z-index: 5; border: 1px solid var(--conv-accent) !important; }
 .convoca-shifts-future-day:hover .convoca-shifts-day-num { background: var(--conv-accent); color: var(--conv-bg); transform: translateY(-2px); }
@@ -690,7 +719,7 @@
 .convoca-shifts-past-day.convoca-shifts-weekend { background: #fcfaf7; }
 
 .convoca-shifts-today { background: var(--conv-highlight); cursor: pointer; border: 2px solid var(--conv-highlight) !important; z-index: 10; box-shadow: 0 0 15px rgba(251, 191, 36, 0.2); }
-.convoca-shifts-today .convoca-shifts-day-num { background: var(--conv-highlight); color: var(--conv-bg); box-shadow: 0 2px 4px rgba(251, 191, 36, 0.3); }
+.convoca-shifts-today .convoca-shifts-day-num { background: var(--conv-highlight); color: #ffffff !important; box-shadow: 0 2px 4px rgba(251, 191, 36, 0.3); }
 .convoca-shifts-today:hover { background: #fff9db; transform: scale(1.01); }
 
 .convoca-shifts-empty { background: var(--conv-border); cursor: default; opacity: 0.5; }
@@ -710,8 +739,9 @@
 }
 .convoca-shifts-modal.is-active { display: flex !important; }
 .convoca-shifts-modal-content { background-color: var(--conv-bg); padding: 35px; border-radius: 16px; width: 95%; max-width: 550px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); position: relative; border: 1px solid var(--conv-muted); margin: auto !important; }
-.convoca-shifts-close { color: #475569; float: right; font-size: 24px; font-weight: bold; cursor: pointer; line-height: 1; }
-.convoca-shifts-close:hover { color: #475569; }
+.convoca-shifts-close { color: #475569; float: right; font-size: 24px; font-weight: bold; cursor: pointer; line-height: 1; background: transparent; border: none; padding: 0; }
+.convoca-shifts-close:hover { color: #1d2327; }
+.convoca-shifts-close-frontend { background: transparent; border: none; padding: 0; color: #475569; }
 .convoca-shifts-form-row { display: flex; gap: 20px; margin-bottom: 20px; }
 .convoca-shifts-form-group { margin-bottom: 20px; flex: 1; }
 .convoca-shifts-form-group label { display: block; font-weight: 600; margin-bottom: 8px; color: var(--conv-fg); }
@@ -724,7 +754,7 @@
 .convoca-shifts-presets { display: flex; flex-direction: column; gap: 10px; }
 .convoca-shifts-preset-btn { background: var(--conv-bg); border: 2px solid var(--conv-muted); padding: 12px; border-radius: 8px; cursor: pointer; text-align: left; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 10px; color: var(--conv-fg); font-family: inherit; }
 .convoca-shifts-preset-btn:hover { border-color: var(--conv-accent); background: #eff6ff; }
-.convoca-shifts-preset-btn.active { border-color: var(--conv-accent); background: var(--conv-accent); color: var(--conv-bg); }
+.convoca-shifts-preset-btn.active { border-color: var(--conv-accent-cta); background: var(--conv-accent-cta); color: #fff; }
 
 /* ── Admin: Diagnostic Panel ─────────────────── */
 .convoca-shifts-diagnostic-wrapper { background: #fff; border: 1px solid #ccd0d4; box-shadow: 0 1px 1px rgba(0,0,0,.04); margin-top: 20px; }

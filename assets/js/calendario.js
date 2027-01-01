@@ -285,7 +285,9 @@ jQuery(document).ready(function ($) {
                     $('.convoca-shifts-preset-btn[data-start="10:00"]').addClass('active');
                     $('#convoca-shifts-custom-time-fields').hide();
                     $('#fe_h_start').val('10:00'); $('#fe_h_end').val('13:00');
+                    window.convocaShiftsModalOpener = (info.jsEvent && info.jsEvent.target) ? info.jsEvent.target : null;
                     modal.data('date', dateStr).addClass('is-active');
+                    $('#fe_estado').trigger('focus');
                 }
             });
 
@@ -367,9 +369,32 @@ jQuery(document).ready(function ($) {
         subtree: true
     });
 
-    // Frontend Modal Logic (already bound once is enough)
+    // Modal de creación: es un diálogo (role=dialog en el markup). Al abrir entra el foco, Escape
+    // cierra devolviendo el foco a quien lo abrió y Tab no se sale (issue #106).
+    function cerrarModalFrontend() {
+        var $modal = $('#convoca-shifts-frontend-modal');
+        var estabaAbierto = $modal.hasClass('is-active');
+        $modal.removeClass('is-active');
+        if (estabaAbierto && window.convocaShiftsModalOpener && document.contains(window.convocaShiftsModalOpener)) {
+            window.convocaShiftsModalOpener.focus();
+        }
+    }
+
     $(document).on('click', '.convoca-shifts-close-frontend, .convoca-shifts-fe-cancel', function () {
-        $('#convoca-shifts-frontend-modal').removeClass('is-active');
+        cerrarModalFrontend();
+    });
+
+    $(document).on('keydown', function (e) {
+        var $modal = $('#convoca-shifts-frontend-modal');
+        if ($modal.length === 0 || !$modal.hasClass('is-active')) { return; }
+        if (e.key === 'Escape') { e.preventDefault(); cerrarModalFrontend(); return; }
+        if (e.key !== 'Tab') { return; }
+        var $focusables = $modal.find('button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]');
+        if ($focusables.length === 0) { return; }
+        var primero = $focusables[0];
+        var ultimo = $focusables[$focusables.length - 1];
+        if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+        else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
     });
 
     $(document).on('click', '.convoca-shifts-preset-btn', function () {

@@ -123,7 +123,7 @@ final class BancoEnero2027AdminTest extends TestCase {
 		$this->assertStringNotContainsString( '**', $html, 'sin asteriscos de Markdown literales' );
 		$this->assertStringNotContainsString( '>.</label>', $html );
 		$this->assertDoesNotMatchRegularExpression( '/name="convoca_shifts_(calendar|access)_page_url"[^>]*>\./', $html, 'sin punto colgando tras los campos de URL' );
-		$this->assertStringNotContainsString( 'logo.png', $html, 'el logo de BIODEVAS no es de este plugin' );
+		$this->assertStringNotContainsString( 'logo.png', $html, 'el logo de otro producto no es de este plugin' );
 		$this->assertStringNotContainsString( 'centro-social/suscripcion', $html, 'ese bloque no existe' );
 	}
 

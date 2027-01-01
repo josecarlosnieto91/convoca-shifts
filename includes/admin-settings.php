@@ -100,11 +100,13 @@ function convoca_shifts_settings_page(): void {
 
 		<h2 class="nav-tab-wrapper">
 			<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=centro_turno&page=convoca_shifts_settings&tab=general' ) ); ?>" class="nav-tab <?php echo $active_tab === 'general' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Ajustes', 'convoca-shifts' ); ?></a>
-			<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=centro_turno&page=convoca_shifts_settings&tab=status' ) ); ?>" class="nav-tab <?php echo $active_tab === 'status' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Estado', 'convoca-shifts' ); ?></a>
 		</h2>
 
-		<?php if ( $active_tab === 'general' ) : ?>
+			<?php if ( $active_tab === 'general' ) : ?>
 			<p><?php esc_html_e( 'Configura las URLs de las páginas que contienen los shortcodes para que el plugin pueda generar enlaces correctos.', 'convoca-shifts' ); ?></p>
+			<p>
+				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=centro_turno&page=convoca_shifts_status' ) ); ?>"><?php esc_html_e( 'Ver el estado del sistema', 'convoca-shifts' ); ?></a>
+			</p>
 
 			<form method="post" action="options.php" class="convoca-box" style="background:#fff;border-radius:12px;padding:30px;max-width:700px;margin-top:20px;">
 				<?php settings_fields( 'convoca_shifts_settings_group' ); ?>
@@ -198,66 +200,7 @@ function convoca_shifts_settings_page(): void {
 					</tr>
 				</tbody>
 			</table>
-		<?php else : ?>
-			<?php convoca_shifts_render_status_tab(); ?>
 		<?php endif; ?>
-	</div>
-	<?php
-}
-
-/**
- * Render Status/Diagnostic tab.
- */
-function convoca_shifts_render_status_tab(): void {
-	$checks       = convoca_shifts_get_system_checks();
-	$has_errors   = array_filter( $checks, fn( $c ) => $c['status'] === 'error' );
-	$has_warnings = array_filter( $checks, fn( $c ) => $c['status'] === 'warning' );
-
-	if ( $has_errors ) {
-		$summary_icon  = '✗';
-		$summary_class = 'error';
-		$summary_text  = __( 'Se han detectado problemas críticos que impiden el funcionamiento.', 'convoca-shifts' );
-		$summary_title = __( 'Estado: Errores detectados', 'convoca-shifts' );
-	} elseif ( $has_warnings ) {
-		$summary_icon  = '⚠';
-		$summary_class = 'warning';
-		$summary_text  = __( 'Hay advertencias que podrían afectar el funcionamiento.', 'convoca-shifts' );
-		$summary_title = __( 'Estado: Advertencias', 'convoca-shifts' );
-	} else {
-		$summary_icon  = '✓';
-		$summary_class = 'success';
-		$summary_text  = __( 'Todos los componentes están configurados correctamente.', 'convoca-shifts' );
-		$summary_title = __( 'Estado: Todo correcto', 'convoca-shifts' );
-	}
-	?>
-
-	<div class="convoca-shifts-diagnostic-wrapper">
-		<div class="convoca-shifts-summary">
-			<div class="convoca-shifts-summary-icon convoca-shifts-badge--<?php echo esc_attr( $summary_class ); ?>">
-				<?php echo esc_html( $summary_icon ); ?>
-			</div>
-			<div class="convoca-shifts-summary-text">
-				<h3><?php echo esc_html( $summary_title ); ?></h3>
-				<p><?php echo esc_html( $summary_text ); ?></p>
-			</div>
-		</div>
-
-		<div class="convoca-shifts-diagnostic-results">
-			<?php foreach ( $checks as $check ) : ?>
-				<div class="convoca-shifts-diagnostic-row">
-					<span class="convoca-shifts-severity-icon convoca-shifts-severity-<?php echo esc_attr( $check['status'] === 'error' ? 'error' : ( $check['status'] === 'warning' ? 'warning' : 'ok' ) ); ?>">
-						<?php echo $check['status'] === 'error' ? '✗' : ( $check['status'] === 'warning' ? '⚠' : '✓' ); ?>
-					</span>
-					<strong><?php echo esc_html( $check['title'] ); ?></strong>
-					<div>
-						<span class="convoca-shifts-message"><?php echo esc_html( $check['message'] ); ?></span>
-						<?php if ( ! empty( $check['fix'] ) ) : ?>
-							<span class="convoca-shifts-fix-info">💡 <?php echo esc_html( $check['fix'] ); ?></span>
-						<?php endif; ?>
-					</div>
-				</div>
-			<?php endforeach; ?>
-		</div>
 	</div>
 	<?php
 }

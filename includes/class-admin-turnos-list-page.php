@@ -135,7 +135,14 @@ class Admin_Turnos_List_Page {
 			<form method="get">
 				<input type="hidden" name="post_type" value="centro_turno">
 				<input type="hidden" name="page" value="convoca-shifts-turnos-list">
-				<?php $table->search_box( __( 'Buscar turno...', 'convoca-shifts' ), 'search_id' ); ?>
+				<?php
+				$convoca_busqueda = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['s'] ) ) : '';
+				?>
+				<p class="search-box">
+					<label class="screen-reader-text" for="search_id"><?php esc_html_e( 'Buscar turno...', 'convoca-shifts' ); ?></label>
+					<input type="search" id="search_id" name="s" value="<?php echo esc_attr( $convoca_busqueda ); ?>" aria-label="<?php esc_attr_e( 'Buscar turno...', 'convoca-shifts' ); ?>">
+					<button type="submit" class="button"><?php esc_html_e( 'Buscar turno...', 'convoca-shifts' ); ?></button>
+				</p>
 				<?php $table->display(); ?>
 			</form>
 		</div>

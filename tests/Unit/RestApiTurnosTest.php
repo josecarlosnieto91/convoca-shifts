@@ -157,7 +157,7 @@ final class RestApiTurnosTest extends TestCase {
 
 		$eventos = $this->eventos();
 
-		$this->assertSame( '#e74c3c', $eventos[0]['color'], 'cerrado: rojo' );
+		$this->assertSame( '#c0392b', $eventos[0]['color'], 'cerrado: rojo con contraste AA' );
 		$this->assertStringContainsString( 'Centro Cerrado', $eventos[0]['title'] );
 		$this->assertSame( '#3498db', $eventos[1]['color'], 'ocupado: azul' );
 		$this->assertStringContainsString( 'Actividad Test', $eventos[1]['title'], 'el nombre de la actividad' );
