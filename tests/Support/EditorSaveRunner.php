@@ -54,6 +54,9 @@ final class EditorSaveRunner {
 		$codigo .= '$GLOBALS["_wp_stores"] = ' . var_export( $stores, true ) . ';' . "\n";
 		$codigo .= '$GLOBALS["_test_caps"] = ' . var_export( $caps, true ) . ';' . "\n";
 		$codigo .= '$GLOBALS["_sh_db"] = array();' . "\n";
+		if ( ! empty( $escenario['wp_futura'] ) ) {
+			$codigo .= '$GLOBALS["_sh_wp_futura"] = true;' . "\n";
+		}
 		if ( ! empty( $escenario['horas_puerta'] ) ) {
 			$codigo .= '$GLOBALS["__horas_puerta"] = true;' . "\n";
 		}

@@ -360,6 +360,37 @@ final class SemanasTurnosTest extends TestCase {
 	}
 
 	/**
+	 * Un monitor que existe en WordPress pero no está en la lista de asignables no se cuela (#94):
+	 * `crear_semana_tipo()` devuelve WP_Error y no crea ningún turno.
+	 */
+	public function test_generar_con_monitor_no_asignable_devuelve_error(): void {
+		$this->cerrojo_libre();
+		\Convoca\Shifts\Personas_Asignables::limpiar_cache();
+		$GLOBALS['__shifts_filtros'][ \Convoca\Shifts\Personas_Asignables::FILTRO ] = static function ( $lista, $contexto ) {
+			unset( $lista );
+			return 'monitor' === $contexto ? array( array( 'id' => 8, 'nombre' => 'Marta Monitora' ) ) : array();
+		};
+
+		$r = \Convoca\Shifts\convoca_shifts_crear_semana_tipo(
+			'2026-11-02',
+			array(
+				0 => array(
+					'activo'      => '1',
+					'hora_inicio' => '17:00',
+					'hora_fin'    => '19:00',
+					'estado'      => 'abierto_disponible',
+					'monitor_id'  => '5',
+				),
+			)
+		);
+
+		$this->assertInstanceOf( \WP_Error::class, $r, 'un monitor no asignable tiene que ser un error' );
+		$this->assertSame( 'invalid_monitor', $r->get_error_code() );
+		$this->assertArrayNotHasKey( 'insertados', $GLOBALS['_wp_stores'] ?? array(), 'no se crea ningún turno' );
+		unset( $GLOBALS['__shifts_filtros'] );
+	}
+
+	/**
 	 * El formulario «Crear semana tipo» no usa categorías del blog como monitores (issue #94).
 	 */
 	public function test_el_formulario_usa_personas_para_el_monitor(): void {

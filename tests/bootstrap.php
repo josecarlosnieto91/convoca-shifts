@@ -331,7 +331,14 @@ namespace {
     }
 
     if (!\function_exists('get_post_status')) {
-        function get_post_status($id) { return 'publish'; }
+        function get_post_status($id) {
+            // Como WordPress: si la entrada está en el almacén manda su estado (issue #122: hace
+            // falta poder ver que `wp_update_post()` la ha dejado en `future`).
+            $p = $GLOBALS['_wp_stores']['posts'][ (int) $id ] ?? null;
+            if ( \is_object( $p ) && isset( $p->post_status ) ) { return $p->post_status; }
+            if ( \is_array( $p ) && isset( $p['post_status'] ) ) { return $p['post_status']; }
+            return 'publish';
+        }
     }
 
     if (!\function_exists('wp_insert_post')) {
@@ -355,10 +362,16 @@ namespace {
 
             // El post creado entra en el almacén: si no, una consulta posterior no lo ve y un flujo que
             // importa dos veces la misma fila se cree que solo ha creado una.
+            $estado = $data['post_status'] ?? 'draft';
+            // WP 7.1.5 pasa a `future` lo que nace `publish` con fecha futura (issue #122). La prueba
+            // lo simula con `_sh_wp_futura` para comprobar que el plugin lo devuelve a `publish`.
+            if ( ! empty( $GLOBALS['_sh_wp_futura'] ) && 'publish' === $estado ) {
+                $estado = 'future';
+            }
             $GLOBALS['_wp_stores']['posts'][ $wp_insert_counter ] = (object) array(
                 'ID'          => $wp_insert_counter,
                 'post_type'   => $data['post_type'] ?? 'post',
-                'post_status' => $data['post_status'] ?? 'draft',
+                'post_status' => $estado,
                 'post_title'  => $data['post_title'] ?? '',
                 'post_date'   => $data['post_date'] ?? '',
             );
@@ -371,6 +384,10 @@ namespace {
         function wp_update_post($data) {
             if (isset($data['ID'])) {
                 update_post_meta($data['ID'], '_wp_update_data', $data);
+                // WP 7.1.5 devuelve a `future` un turno futuro en cada actualización (issue #122).
+                if (!empty($GLOBALS['_sh_wp_futura']) && isset($GLOBALS['_wp_stores']['posts'][$data['ID']])) {
+                    $GLOBALS['_wp_stores']['posts'][$data['ID']]->post_status = 'future';
+                }
                 return $data['ID'];
             }
             return wp_insert_post($data);

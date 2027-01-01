@@ -17,7 +17,10 @@ node_modules/
 dev-tools/
 stubs/
 tests/
-vendor/
+# Solo el vendor de la RAÍZ es excluido por patrón; `vendor/` sin barra excluía también
+# `assets/vendor/fullcalendar` (el calendario se quedaba sin script en el ZIP, issue #121).
+# El vendor de producción de la raíz lo regenera y añade pack-plugin.py.
+vendor/*
 *.md
 *.xml
 *.dist

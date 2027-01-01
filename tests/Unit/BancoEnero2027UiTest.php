@@ -79,7 +79,21 @@ final class BancoEnero2027UiTest extends TestCase {
 		$this->assertStringContainsString( "e.key === 'Escape'", $js );
 		$this->assertStringContainsString( "e.key !== 'Tab'", $js );
 		$this->assertStringContainsString( 'cerrarModalFrontend', $js );
-		$this->assertStringContainsString( "modal.addEventListener('keydown'", (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/admin-turno-rapido.php' ) );
+		$admin = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/admin-turno-rapido.php' );
+		$this->assertStringContainsString( "document.addEventListener('keydown'", $admin, 'Escape/Tab se escuchan en document (issue #106)' );
+		$this->assertStringContainsString( "if (!modal.classList.contains('is-active')) { return; }", $admin );
+	}
+
+	/**
+	 * #106: el modal de Turno Rápido enfoca el primer control visible, no `#fe_h_start` (oculto).
+	 */
+	public function test_el_modal_de_turno_rapido_enfoca_un_control_visible(): void {
+		$admin = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/admin-turno-rapido.php' );
+
+		$this->assertStringContainsString( 'function primerControlVisible()', $admin );
+		$this->assertStringContainsString( 'const primero = primerControlVisible();', $admin );
+		$this->assertStringContainsString( 'el.offsetWidth > 0 || el.offsetHeight > 0', $admin, 'se filtra por visibilidad real' );
+		$this->assertStringNotContainsString( 'modal.querySelector(\'select, input:not([type="hidden"])\')', $admin, 'ya no se enfoca el primer input aunque esté oculto' );
 	}
 
 	// ── #107 ────────────────────────────────────────────────────────────────
@@ -92,7 +106,8 @@ final class BancoEnero2027UiTest extends TestCase {
 		$this->assertStringContainsString( '<caption', $html );
 		$this->assertStringContainsString( 'scope="col"', $html );
 		$this->assertStringContainsString( 'convoca-shifts-day-btn', $html, 'cada día es un botón enfocable' );
-		$this->assertStringContainsString( 'aria-label="${etiquetaDia(dateObj)}"', $html );
+		$this->assertStringContainsString( '<span class="screen-reader-text">${etiquetaDia(dateObj)}</span>', $html, 'el nombre del día va como texto oculto dentro del botón (issue #123)' );
+		$this->assertStringNotContainsString( 'aria-label="${etiquetaDia(dateObj)}"', $html, 'sin aria-label que no contiene el texto visible' );
 		$this->assertStringNotContainsString( 'td.onclick', $html, 'el clic de ratón sobre la celda ya no es la única vía' );
 		$this->assertStringContainsString( "restUrl + '?start='", $html, 'pide los turnos del mes a la REST' );
 		$this->assertStringContainsString( 'convoca-shifts-day-content', $html );
@@ -153,6 +168,29 @@ final class BancoEnero2027UiTest extends TestCase {
 		$this->assertStringContainsString( 'max-width: 100%', $css, 'los campos no se salen del ancho' );
 	}
 
+	/**
+	 * #113: en móvil el listado enseña cada turno como tarjeta con horario/estado/responsable y las
+	 * pantallas del panel refluyen a 320 (form-table en bloque, filtros con wrap).
+	 */
+	public function test_el_panel_refunde_en_movil_y_muestra_las_columnas_del_turno(): void {
+		$css = $this->css();
+
+		$this->assertStringContainsString( 'body.convoca-shifts-admin .wp-list-table', $css );
+		$this->assertStringContainsString( 'display: block !important', $css, 'todas las celdas del turno visibles en móvil' );
+		$this->assertStringContainsString( '.toggle-row { display: none !important; }', $css, 'sin «Mostrar más detalles»' );
+		$this->assertStringContainsString( 'body.convoca-shifts-admin .tablenav .actions { flex-wrap: wrap !important; }', $css, 'los filtros no desbordan' );
+		$this->assertStringContainsString( 'body.convoca-shifts-admin .form-table', $css, 'Generar e Importar refluyen' );
+		$this->assertStringContainsString( '@media screen and (max-width: 782px)', $css );
+
+		$plugin = (string) file_get_contents( dirname( __DIR__, 2 ) . '/convoca-shifts.php' );
+		$this->assertStringContainsString( "'admin_body_class'", $plugin, 'la clase que activa esas reglas se añade al body' );
+		$this->assertStringContainsString( 'convoca-shifts-admin', $plugin );
+
+		$generador = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/cpt-turno.php' );
+		$this->assertStringContainsString( 'convoca-shifts-dia-config', $generador );
+		$this->assertStringContainsString( 'convoca-shifts-dia-horas', $generador );
+	}
+
 	// ── #114 ────────────────────────────────────────────────────────────────
 
 	public function test_los_controles_del_generador_tienen_nombre(): void {
@@ -168,6 +206,36 @@ final class BancoEnero2027UiTest extends TestCase {
 	public function test_el_buscador_del_listado_tiene_etiqueta(): void {
 		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/class-admin-turnos-list-page.php' );
 		$this->assertStringContainsString( 'aria-label', $fuente );
+	}
+
+	/**
+	 * #114: cada nonce de la pantalla Generar tiene su propio nombre de campo (y por tanto su id).
+	 */
+	public function test_los_nonces_del_generador_no_repiten_nombre(): void {
+		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/cpt-turno.php' );
+
+		foreach ( array( 'convoca_shifts_duplicar_nonce', 'convoca_shifts_generar_nonce', 'convoca_shifts_exportar_nonce' ) as $campo ) {
+			$this->assertStringContainsString( "'" . $campo . "'", $fuente, 'falta el campo de nonce ' . $campo );
+		}
+		$this->assertStringNotContainsString( "wp_nonce_field( 'convoca_shifts_generar_turnos_action' );", $fuente, 'sin nonce con id `_wpnonce` repetido' );
+		$this->assertStringNotContainsString( "wp_nonce_field( 'convoca_shifts_exportar_csv_action' );", $fuente, 'sin nonce con id `_wpnonce` repetido' );
+
+		// Y el manejador de exportar acepta el campo propio de Generar además del `_wpnonce` del listado.
+		$this->assertStringContainsString( "isset( \$_POST['convoca_shifts_exportar_nonce'] )", $fuente );
+		$this->assertStringContainsString( "'duplicar_semana' === \$accion_post ? 'convoca_shifts_duplicar_nonce' : 'convoca_shifts_generar_nonce'", $fuente );
+	}
+
+	/**
+	 * #121: el `.distignore` no excluye `assets/vendor` (solo el vendor de la raíz).
+	 */
+	public function test_el_distignore_no_excluye_el_vendor_de_los_assets(): void {
+		$raiz    = dirname( __DIR__, 2 );
+		$ignores = explode( "\n", (string) file_get_contents( $raiz . '/.distignore' ) );
+		$lineas  = array_map( 'trim', $ignores );
+
+		$this->assertNotContains( 'vendor/', $lineas, 'un patrón `vendor/` se lleva por delante assets/vendor/fullcalendar (#121)' );
+		$this->assertContains( 'vendor/*', $lineas, 'solo el vendor de la raíz se excluye por patrón' );
+		$this->assertFileExists( $raiz . '/assets/vendor/fullcalendar/index.global.min.js' );
 	}
 
 	// ── #116 ────────────────────────────────────────────────────────────────

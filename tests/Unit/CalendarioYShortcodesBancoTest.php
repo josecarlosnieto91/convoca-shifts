@@ -31,8 +31,33 @@ final class CalendarioYShortcodesBancoTest extends TestCase {
 
 	public function test_role_region_no_entra_en_la_tabla_del_calendario(): void {
 		$js = $this->js();
-		$this->assertStringContainsString( "if (!scroller.closest('table'))", $js, 'solo fuera de <table> (issue #105)' );
-		$this->assertStringContainsString( "scroller.setAttribute('tabindex', '0');", $js, 'el scroller sigue siendo enfocable' );
+		$this->assertStringContainsString(
+			"if (scroller.closest('table')) { return; }",
+			$js,
+			'ningún tabindex/region dentro de <table> (issue #105)'
+		);
+		$this->assertStringContainsString(
+			"calendarEl.setAttribute('tabindex', '0')",
+			$js,
+			'si el scroller está dentro de la tabla, el foco va al contenedor del calendario'
+		);
+		$this->assertStringContainsString(
+			"calendarEl.setAttribute('role', 'region')",
+			$js,
+			'la región va fuera de la tabla'
+		);
+	}
+
+	/**
+	 * #103: el JS usa los booleanos de la REST y no depende de `responsable_id`, que no llega a
+	 * quien no gestiona turnos.
+	 */
+	public function test_el_js_usa_libre_y_es_mio_en_vez_de_responsable_id(): void {
+		$js = $this->js();
+		$this->assertStringContainsString( 'props.libre === true', $js, 'clic en turno libre' );
+		$this->assertStringContainsString( 'props.es_mio === true', $js, 'liberar mi turno' );
+		$this->assertStringContainsString( 'ev.extendedProps.libre === true', $js, 'resumen de turnos sin cubrir' );
+		$this->assertStringContainsString( 'if (ev.extendedProps.es_mio === true) { return true; }', $js, 'solapes' );
 	}
 
 	public function test_el_proximo_libre_no_depende_de_que_haya_calendario(): void {

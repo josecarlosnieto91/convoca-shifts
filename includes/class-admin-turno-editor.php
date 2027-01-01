@@ -419,7 +419,7 @@ class Convoca_Shifts_Admin_Turno_Editor {
 
 		if ( $is_edit ) {
 			// Update existing post.
-			wp_update_post(
+			convoca_shifts_actualizar_turno(
 				array(
 					'ID'            => $post_id,
 					'post_date'     => $datetime_str,
@@ -441,6 +441,8 @@ class Convoca_Shifts_Admin_Turno_Editor {
 			if ( ! $post_id ) {
 				wp_die( esc_html__( 'Error al crear el turno.', 'convoca-shifts' ) );
 			}
+			// WP 7.1.5 deja en `future` lo que nace con fecha futura aunque se pida `publish` (#122).
+			convoca_shifts_mantener_publicado( (int) $post_id );
 		}
 
 		// Save meta.

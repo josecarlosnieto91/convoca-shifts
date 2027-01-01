@@ -306,6 +306,18 @@ function convoca_shifts_turno_rapido_page(): void {
 				.catch(function() {});
 		}
 
+		function primerControlVisible() {
+			// Issue #106: el modal enfocaba `#fe_h_start`, que vive en un bloque oculto hasta elegir
+			// «Personalizado»; el foco se quedaba fuera y Escape/Tab no funcionaban. Se filtra por
+			// visibilidad real (offsetWidth/Height) y se cae a la X si no hubiera más.
+			const candidatos = modal.querySelectorAll('select:not([disabled]), input:not([disabled]):not([type="hidden"]), button:not([disabled]), a[href]');
+			for (let i = 0; i < candidatos.length; i++) {
+				const el = candidatos[i];
+				if (el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0) { return el; }
+			}
+			return null;
+		}
+
 		function abrirModalPara(btn) {
 			ultimoDisparador = btn;
 			grid.querySelectorAll('.convoca-shifts-day-btn[aria-pressed="true"]').forEach(b => b.removeAttribute('aria-pressed'));
@@ -324,7 +336,7 @@ function convoca_shifts_turno_rapido_page(): void {
 			document.getElementById('fe_h_end').value = '13:00';
 
 			modal.classList.add('is-active');
-			const primero = modal.querySelector('select, input:not([type="hidden"])');
+			const primero = primerControlVisible();
 			if (primero) { primero.focus(); }
 		}
 
@@ -370,10 +382,14 @@ function convoca_shifts_turno_rapido_page(): void {
 				if (isWeekend) classes.push('convoca-shifts-weekend');
 
 				const isClickable = isToday || isFuture;
-				const contenido = `<span class="convoca-shifts-day-num">${day}</span><span class="convoca-shifts-day-content"></span>`;
+				// El nombre accesible del día va como texto oculto DENTRO del botón (issue #123): así
+				// incluye también el número y los turnos que se pintan después, y axe no marca
+				// `label-content-name-mismatch` (WCAG 2.5.3). Antes era un `aria-label` fijo que no
+				// contenía el texto visible.
+				const contenido = `<span class="screen-reader-text">${etiquetaDia(dateObj)}</span><span class="convoca-shifts-day-num">${day}</span><span class="convoca-shifts-day-content"></span>`;
 
 				if (isClickable) {
-					html += `<td class="${classes.join(' ')}" data-date="${dateStr}"><button type="button" class="convoca-shifts-day-btn" data-date="${dateStr}" aria-label="${etiquetaDia(dateObj)}" aria-pressed="false">${contenido}</button></td>`;
+					html += `<td class="${classes.join(' ')}" data-date="${dateStr}"><button type="button" class="convoca-shifts-day-btn" data-date="${dateStr}" aria-pressed="false">${contenido}</button></td>`;
 				} else {
 					html += `<td class="${classes.join(' ')}" data-date="${dateStr}"><span class="convoca-shifts-day-btn convoca-shifts-day-btn--disabled" aria-disabled="true">${contenido}</span></td>`;
 				}
@@ -442,8 +458,10 @@ function convoca_shifts_turno_rapido_page(): void {
 		cancelBtn.onclick = closeModal;
 		window.onclick = (e) => { if (e.target == modal) closeModal(); };
 
-		// Diálogo: Escape cierra y Tab no sale del modal (issue #106).
-		modal.addEventListener('keydown', function(e) {
+		// Diálogo: Escape cierra y Tab no sale del modal (issue #106). El listener va en `document`:
+		// si el foco se escapara del modal, Escape sigue cerrando en vez de quedarse sordo.
+		document.addEventListener('keydown', function(e) {
+			if (!modal.classList.contains('is-active')) { return; }
 			if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
 			if (e.key !== 'Tab') { return; }
 			const focusables = modal.querySelectorAll('button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), a[href]');

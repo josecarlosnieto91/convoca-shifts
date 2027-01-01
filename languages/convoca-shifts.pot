@@ -1511,3 +1511,7 @@ msgstr ""
 #: includes/widgets.php:194
 msgid "Cantidad de turnos:"
 msgstr ""
+
+#: includes/cpt-turno.php:1423
+msgid "La persona elegida como monitor/a no está en la lista de personas asignables."
+msgstr ""

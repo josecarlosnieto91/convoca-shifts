@@ -981,3 +981,41 @@
 .dark-mode .convoca-shifts-proximos-lista li {
 	border-bottom-color: rgba(255, 255, 255, 0.12);
 }
+
+/* Panel en móvil (issue #113): el listado muestra cada turno como tarjeta con horario, estado y
+   responsable visibles sin pulsar «Mostrar más detalles», y las pantallas Generar e Importar
+   refluyen a 320 px sin scroll horizontal. Solo aplica a las pantallas del plugin
+   (`body.convoca-shifts-admin`, lo añade el filtro `admin_body_class`). */
+@media screen and (max-width: 782px) {
+	body.convoca-shifts-admin .wrap { box-sizing: border-box; max-width: 100%; }
+	body.convoca-shifts-admin .card { max-width: 100% !important; box-sizing: border-box; }
+	body.convoca-shifts-admin .form-table,
+	body.convoca-shifts-admin .form-table tbody,
+	body.convoca-shifts-admin .form-table tr,
+	body.convoca-shifts-admin .form-table th,
+	body.convoca-shifts-admin .form-table td { display: block; width: auto; max-width: 100%; box-sizing: border-box; }
+	body.convoca-shifts-admin .form-table th { padding-left: 0; padding-bottom: 4px; }
+	body.convoca-shifts-admin .form-table td { padding-left: 0; }
+	body.convoca-shifts-admin input,
+	body.convoca-shifts-admin select,
+	body.convoca-shifts-admin textarea,
+	body.convoca-shifts-admin button { max-width: 100%; box-sizing: border-box; }
+	body.convoca-shifts-admin .tablenav .actions { flex-wrap: wrap !important; }
+	body.convoca-shifts-admin .tablenav .actions select { max-width: 100%; }
+	body.convoca-shifts-admin .convoca-shifts-dia-config { max-width: 100%; box-sizing: border-box; }
+	body.convoca-shifts-admin .convoca-shifts-dia-horas { flex-wrap: wrap !important; margin-left: 0 !important; max-width: 100%; }
+	body.convoca-shifts-admin .convoca-shifts-dia-horas input,
+	body.convoca-shifts-admin .convoca-shifts-dia-horas select { min-width: 0; }
+	body.convoca-shifts-admin .convoca-shifts-dia-horas select { width: 100%; }
+
+	body.convoca-shifts-admin .wp-list-table { display: block; width: 100%; }
+	body.convoca-shifts-admin .wp-list-table thead { display: none; }
+	body.convoca-shifts-admin .wp-list-table tbody,
+	body.convoca-shifts-admin .wp-list-table tr { display: block; width: 100%; box-sizing: border-box; }
+	body.convoca-shifts-admin .wp-list-table tr { border: 1px solid #dcdcde; margin: 0 0 10px; padding: 8px; }
+	body.convoca-shifts-admin .wp-list-table td { display: block !important; width: auto !important; padding: 4px 0; border: 0; }
+	body.convoca-shifts-admin .wp-list-table td.check-column { display: inline-block !important; width: auto !important; }
+	body.convoca-shifts-admin .wp-list-table td.column-primary { font-weight: 700; }
+	body.convoca-shifts-admin .wp-list-table .toggle-row { display: none !important; }
+	body.convoca-shifts-admin .wp-list-table .row-actions { position: static; }
+}

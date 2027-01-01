@@ -12,7 +12,11 @@ jQuery(document).ready(function ($) {
             var cal = window.convocaShiftsCalendarInstance;
             if (!cal) return false;
             var myEvents = cal.getEvents().filter(function(ev) {
-                return parseInt(ev.extendedProps.responsable_id) === parseInt(convocaShiftsData.userId);
+                // `es_mio` es el booleano que la REST da a quien no gestiona turnos (issue #103):
+                // para un gestor sigue estando `responsable_id`.
+                if (ev.extendedProps.es_mio === true) { return true; }
+                return ev.extendedProps.responsable_id !== undefined &&
+                    parseInt(ev.extendedProps.responsable_id) === parseInt(convocaShiftsData.userId);
             });
             var newStart = newEvent.start;
             var newEnd = newEvent.end || new Date(newStart.getTime() + 2 * 60 * 60 * 1000); // Default 2h if no end
@@ -118,7 +122,7 @@ jQuery(document).ready(function ($) {
                                 response.forEach(function (ev) {
                                     if (ev.extendedProps.estado !== 'cerrado') {
                                         total++;
-                                        if (ev.extendedProps.responsable_id === 0) {
+                                        if (ev.extendedProps.libre === true) {
                                             sin_cubrir++;
                                         }
                                     }
@@ -203,7 +207,7 @@ jQuery(document).ready(function ($) {
                         $el.find('.fc-event-main').prepend('<span class="convoca-shifts-event-time-top">' + timeStr + '</span>');
                     }
 
-                    if (convocaShiftsData.canManage && props.estado === 'abierto_disponible' && props.responsable_id == convocaShiftsData.userId) {
+                    if (convocaShiftsData.canManage && props.estado === 'abierto_disponible' && (props.es_mio === true || (props.responsable_id !== undefined && Number(props.responsable_id) === Number(convocaShiftsData.userId)))) {
                         var btnHtml = '<button class="convoca-shifts-event-action convoca-shifts-btn-liberar" title="Liberar mi turno">Liberar mi turno</button>';
                         if (isList) {
                             $el.find('.fc-list-event-title').append(btnHtml);
@@ -243,7 +247,7 @@ jQuery(document).ready(function ($) {
                     console.log('CST eventClick:', event.id, props.estado, props.responsable_id, 'userId:', convocaShiftsData.userId, 'canManage:', convocaShiftsData.canManage);
                     if (props.estado === 'abierto_ocupado' && props.actividad_url) { window.open(props.actividad_url, '_blank'); return; }
                     if (!convocaShiftsData.canManage) { console.log('CST: blocked by canManage'); return; }
-                    if (props.estado === 'abierto_disponible' && props.responsable_id === 0) {
+                    if (props.estado === 'abierto_disponible' && props.libre === true) {
                         if (convocaShiftsData.confirmSignup && !confirm('¿Te apuntas a este turno? Serás responsable de abrir el centro.')) return;
                         // Overlap check
                         if (convocaShiftsData.userId > 0 && hasOverlap(event)) {
@@ -302,16 +306,22 @@ jQuery(document).ready(function ($) {
             if (prevBtn) prevBtn.setAttribute('aria-label', 'Anterior');
             if (nextBtn) nextBtn.setAttribute('aria-label', 'Siguiente');
             // El área desplazable del calendario tiene que poder recorrerse con teclado (#40), pero
-            // `role="region"` dentro de la <table> de FullCalendar rompe la semántica de la tabla (axe
-            // crítico aria-required-children / aria-required-parent, issue #105): dentro de la tabla
-            // solo se deja el tabindex; el nombre y el papel de región, solo fuera de ella.
+            // dentro de la <table> de FullCalendar no se puede meter un elemento enfocable: axe marca
+            // `aria-required-children` crítico (issue #105). Si el scroller vive dentro de la tabla,
+            // el foco y el papel de región van al contenedor del calendario, que está fuera.
+            var scrollerFueraDeTabla = null;
             calendarEl.querySelectorAll('.fc-scroller, .fc-scroller-liquid-absolute').forEach(function (scroller) {
+                if (scroller.closest('table')) { return; }
+                scrollerFueraDeTabla = scroller;
                 scroller.setAttribute('tabindex', '0');
-                if (!scroller.closest('table')) {
-                    scroller.setAttribute('role', 'region');
-                    scroller.setAttribute('aria-label', 'Turnos del calendario. Usa las flechas para recorrerlos.');
-                }
+                scroller.setAttribute('role', 'region');
+                scroller.setAttribute('aria-label', 'Turnos del calendario. Usa las flechas para recorrerlos.');
             });
+            if (!scrollerFueraDeTabla) {
+                calendarEl.setAttribute('tabindex', '0');
+                calendarEl.setAttribute('role', 'region');
+                calendarEl.setAttribute('aria-label', 'Turnos del calendario. Usa las flechas para recorrerlos.');
+            }
             window.convocaShiftsCalendarInstance = calendar;
         });
     }

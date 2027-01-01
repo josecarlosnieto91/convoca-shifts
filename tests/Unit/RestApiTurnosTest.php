@@ -124,6 +124,50 @@ final class RestApiTurnosTest extends TestCase {
 		$this->assertSame( 'Llevar las llaves', $props['notas'] );
 		$this->assertSame( 1, $props['necesita_apoyo'] );
 		$this->assertSame( 'Grace Hopper', $props['monitor'] );
+		$this->assertArrayHasKey( 'libre', $props, 'los booleanos de acción van también para el gestor' );
+		$this->assertFalse( $props['libre'], 'el turno ya está cubierto' );
+		$this->assertArrayHasKey( 'es_mio', $props );
+	}
+
+	/**
+	 * #103: una voluntaria aprobada (solo `gestionar_mis_turnos`) recibe `libre` y `es_mio` para
+	 * apuntarse y liberar lo suyo, pero **ningún** dato personal ni interno del turno.
+	 */
+	public function test_voluntaria_aprobada_recibe_booleanos_sin_datos_personales(): void {
+		$this->turno( 1, 'abierto_disponible', 0 );
+		$this->turno( 2, 'abierto_disponible', 7 );
+		$this->turno( 3, 'abierto_disponible', 1 );
+		$this->meta( 1, '_notas', 'Llevar las llaves' );
+		$this->meta( 1, '_monitor', 9 );
+		$this->meta( 2, '_necesita_apoyo', 1 );
+		$GLOBALS['_wp_stores']['usuarios'][7] = (object) array(
+			'ID'           => 7,
+			'display_name' => 'Ada Lovelace',
+			'first_name'   => 'Ada',
+		);
+		$GLOBALS['_test_caps']['convoca_shifts_manage_turnos'] = false;
+		$GLOBALS['_test_caps']['manage_options']               = false;
+		$GLOBALS['_test_caps']['gestionar_mis_turnos']         = true;
+
+		$eventos = $this->eventos();
+		$libre   = $eventos[0]['extendedProps'];
+		$ajeno   = $eventos[1]['extendedProps'];
+		$mio     = $eventos[2]['extendedProps'];
+
+		$this->assertTrue( $libre['libre'], 'un turno sin responsable se puede coger' );
+		$this->assertFalse( $libre['es_mio'] );
+		$this->assertFalse( $ajeno['libre'] );
+		$this->assertFalse( $ajeno['es_mio'] );
+		$this->assertFalse( $mio['libre'] );
+		$this->assertTrue( $mio['es_mio'], 'el turno que cubre la propia voluntaria se marca como suyo' );
+
+		foreach ( array( 'responsable_id', 'responsable_nombre', 'notas', 'monitor', 'necesita_apoyo' ) as $clave ) {
+			$this->assertArrayNotHasKey( $clave, $libre, 'sin detalle interno para la voluntaria: ' . $clave );
+			$this->assertArrayNotHasKey( $clave, $ajeno, 'sin detalle interno para la voluntaria: ' . $clave );
+			$this->assertArrayNotHasKey( $clave, $mio, 'sin detalle interno para la voluntaria: ' . $clave );
+		}
+		$this->assertSame( '🟡 Pendiente', $eventos[0]['title'] );
+		$this->assertSame( '🟢 Cubierto', $eventos[1]['title'], 'sin el nombre de otra persona' );
 	}
 
 	/**

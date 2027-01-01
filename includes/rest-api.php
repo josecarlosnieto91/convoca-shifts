@@ -166,6 +166,7 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 
 	// Misma capacidad que usan las pantallas de gestión del plugin.
 	$puede_ver_planificacion = current_user_can( 'convoca_shifts_manage_turnos' ) || current_user_can( 'manage_options' );
+	$usuario_actual          = get_current_user_id();
 
 	if ( $turnos->have_posts() ) {
 		while ( $turnos->have_posts() ) {
@@ -235,6 +236,11 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 			// Lo público: la actividad y su estado. Lo INTERNO del turno —quién lo lleva, las notas, el
 			// monitor y si necesita apoyo— solo para quien gestiona turnos: esta ruta es pública y los
 			// devolvía a cualquiera sin sesión (issue #4). Decisión: sin sesión, solo fecha, hora y estado.
+			//
+			// Para que una voluntaria aprobada (`gestionar_mis_turnos`, sin `convoca_shifts_manage_turnos`)
+			// pueda apuntarse a un turno libre o liberar el suyo sin ver datos personales de nadie, se
+			// expone lo justo en forma de booleanos (issue #103): `libre` (se puede coger) y `es_mio`
+			// (el turno lo cubre quien pregunta).
 			$props = array(
 				'estado'        => $estado,
 				'actividad'     => ( function ( $pid ) {
@@ -248,6 +254,8 @@ function convoca_shifts_rest_get_turnos( WP_REST_Request $request ) {
 					}
 					return '';
 				} )( $post_id ),
+				'libre'         => ( 'abierto_disponible' === $estado && $responsable_id <= 0 ),
+				'es_mio'        => ( $responsable_id > 0 && $usuario_actual === $responsable_id ),
 			);
 
 			if ( $puede_ver_planificacion ) {
@@ -398,7 +406,7 @@ function convoca_shifts_rest_apuntarse_turno( WP_REST_Request $request ) {
 	// Update Post Title (Non-critical if it fails after COMMIT, but we want it consistent).
 	$user_info = get_userdata( $user_id );
 	$nombre    = convoca_shifts_nombre_visible( $user_info );
-	wp_update_post(
+	convoca_shifts_actualizar_turno(
 		array(
 			'ID'          => $post_id,
 			'post_title'  => '🟢 Cubierto - ' . $nombre,
@@ -532,7 +540,7 @@ function convoca_shifts_rest_desapuntarse_turno( WP_REST_Request $request ) {
 	update_post_meta( $post_id, '_estado', 'abierto_disponible' );
 
 	// Restore title to Pendiente.
-	wp_update_post(
+	convoca_shifts_actualizar_turno(
 		array(
 			'ID'          => $post_id,
 			'post_title'  => '🟡 Pendiente',
@@ -694,7 +702,7 @@ function convoca_shifts_rest_apuntarse_proximo( WP_REST_Request $request ) {
 	} else {
 		$date = convoca_shifts_prop_texto( $turno_post, 'post_date' );
 	}
-	wp_update_post(
+	convoca_shifts_actualizar_turno(
 		array(
 			'ID'          => $post_id,
 			'post_title'  => '🟢 Cubierto - ' . $nombre,
