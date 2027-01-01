@@ -84,6 +84,59 @@ class CatalogoDeTraduccionTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Los literales traducibles del producto están en el `.pot` (issue #102).
+	 *
+	 * `CatalogoDeTraduccionTest` compilaba los catálogos y comparaba `.po`↔`.mo`, pero no miraba si una
+	 * cadena nueva del código tiene entrada en el `.pot`: las 4 cadenas nuevas del editor y de REST no
+	 * estaban y no se podían traducir.
+	 */
+	public function test_los_literales_del_producto_estan_en_el_pot(): void {
+		$raiz = $this->raiz();
+		$pot  = (string) file_get_contents( $raiz . '/languages/convoca-shifts.pot' );
+
+		$msgids = array();
+		$lineas = explode( "\n", $pot );
+		for ( $i = 0; $i < count( $lineas ); $i++ ) {
+			if ( 0 === strpos( $lineas[ $i ], 'msgid "' ) ) {
+				$texto = substr( $lineas[ $i ], 7, -1 );
+				while ( isset( $lineas[ $i + 1 ] ) && 0 === strpos( $lineas[ $i + 1 ], '"' ) ) {
+					++$i;
+					$texto .= substr( $lineas[ $i ], 1, -1 );
+				}
+				$msgids[ $this->descodificar_po( $texto ) ] = true;
+			}
+		}
+
+		$ficheros = array_merge(
+			array( $raiz . '/convoca-shifts.php', $raiz . '/uninstall.php' ),
+			(array) glob( $raiz . '/includes/*.php' )
+		);
+		$faltan   = array();
+		foreach ( $ficheros as $fichero ) {
+			$codigo = (string) file_get_contents( $fichero );
+			if ( preg_match_all( "/(?:\\b__|\\b_e|esc_html__|esc_html_e|esc_attr__|esc_attr_e|esc_js)\\(\\s*'((?:[^'\\\\]|\\\\.)*)'\\s*,\\s*'convoca-shifts'/", $codigo, $m ) ) {
+				foreach ( $m[1] as $literal ) {
+					$texto = $this->descodificar_php( $literal );
+					if ( isset( $msgids[ $texto ] ) ) {
+						continue;
+					}
+					$faltan[] = basename( $fichero ) . ': ' . $texto;
+				}
+			}
+		}
+
+		$this->assertSame( array(), array_values( array_unique( $faltan ) ), 'cadenas sin entrada en languages/convoca-shifts.pot' );
+	}
+
+	private function descodificar_po( string $texto ): string {
+		return strtr( $texto, array( '\\n' => "\n", '\	' => "	", '\\"' => '"', '\\\\' => '\\' ) );
+	}
+
+	private function descodificar_php( string $texto ): string {
+		return strtr( $texto, array( "\\'" => "'", '\\\\' => '\\' ) );
+	}
+
 	public function test_el_mo_corresponde_a_su_po(): void {
 		foreach ( $this->catalogos( 'po' ) as $po ) {
 			$mo = preg_replace( '/\.po$/', '.mo', $po );
