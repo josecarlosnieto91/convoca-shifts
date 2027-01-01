@@ -171,9 +171,9 @@ class Convoca_Shifts_Admin_Turno_Editor {
 
 				<div class="convoca-grid-2">
 
-					<h3 style="grid-column:1/-1;margin:0 0 1rem 0;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
+					<h2 style="grid-column:1/-1;margin:0 0 1rem 0;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
 						<?php esc_html_e( 'Datos del Turno', 'convoca-shifts' ); ?>
-					</h3>
+					</h2>
 
 					<div class="convoca-field">
 						<label for="convoca_shifts_fecha"><?php esc_html_e( 'Fecha', 'convoca-shifts' ); ?></label>
@@ -230,9 +230,9 @@ class Convoca_Shifts_Admin_Turno_Editor {
 						<?php endif; ?>
 					</div>
 
-					<h3 style="grid-column:1/-1;margin-top:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
+					<h2 style="grid-column:1/-1;margin-top:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
 						<?php esc_html_e( 'Estado y Actividad', 'convoca-shifts' ); ?>
-					</h3>
+					</h2>
 
 					<div class="convoca-field">
 						<label for="convoca_shifts_estado"><?php esc_html_e( 'Estado del centro', 'convoca-shifts' ); ?></label>
@@ -280,9 +280,9 @@ class Convoca_Shifts_Admin_Turno_Editor {
 						</div>
 					</div>
 
-					<h3 style="grid-column:1/-1;margin-top:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
+					<h2 style="grid-column:1/-1;margin-top:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--bde-border,#ccc);">
 						<?php esc_html_e( 'Seguimiento', 'convoca-shifts' ); ?>
-					</h3>
+					</h2>
 
 					<div class="convoca-field" style="grid-column:1/-1;">
 						<label for="convoca_shifts_estado_real"><?php esc_html_e( 'Estado de asistencia', 'convoca-shifts' ); ?></label>

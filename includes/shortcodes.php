@@ -217,7 +217,7 @@ function convoca_shifts_boton_apuntarse() {
 			<span class="dashicons dashicons-calendar-alt"></span>
 			<?php esc_html_e( 'Me apunto al siguiente turno libre', 'convoca-shifts' ); ?>
 		</button>
-		<div id="convoca-shifts-proximo-msg" class="convoca-shifts-msg" style="display:none;"></div>
+		<div id="convoca-shifts-proximo-msg" class="convoca-shifts-msg" role="status" aria-live="polite" style="display:none;"></div>
 	</div>
 	<script>
 	jQuery(document).ready(function($) {
@@ -247,25 +247,48 @@ function convoca_shifts_boton_apuntarse() {
 
 			$btn.prop('disabled', true).text('<?php echo esc_js( __( 'Buscando turno…', 'convoca-shifts' ) ); ?>');
 
+			// Antes de confirmar se pregunta al servidor cuál es el turno: el confirm decía «este turno»
+			// sin decir la fecha ni la hora (issue #109).
 			$.ajax({
-				url: convocaShiftsData.restUrl + '/apuntarse-proximo',
-				type: 'POST',
+				url: convocaShiftsData.restUrl + '/proximo-libre',
+				type: 'GET',
 				beforeSend: function(xhr) {
 					xhr.setRequestHeader('X-WP-Nonce', convocaShiftsData.nonce);
 				},
-				success: function(response) {
-					$btn.hide();
-					$msg.removeClass('convoca-shifts-error').addClass('convoca-shifts-success').text(response.message).show();
-					// si el calendario está en la página, se refresca (el nombre real de la instancia
-					// es el que publica calendario.js: antes se buscaba otro que no existe).
-					if (window.convocaShiftsCalendarInstance) {
-						window.convocaShiftsCalendarInstance.refetchEvents();
+				success: function(info) {
+					if (!info || !info.encontrado) {
+						$btn.prop('disabled', false).html($btn.data('htmlOriginal'));
+						$msg.removeClass('convoca-shifts-success').addClass('convoca-shifts-error').text((info && info.texto) ? info.texto : '<?php echo esc_js( __( 'No hay turnos libres próximos.', 'convoca-shifts' ) ); ?>').show();
+						return;
 					}
+					if (convocaShiftsData.confirmSignup && !confirm('<?php echo esc_js( __( '¿Te apuntas al siguiente turno? ', 'convoca-shifts' ) ); ?>' + info.texto + '. <?php echo esc_js( __( 'Serás responsable de abrir el centro.', 'convoca-shifts' ) ); ?>')) {
+						$btn.prop('disabled', false).html($btn.data('htmlOriginal'));
+						return;
+					}
+					$btn.text('<?php echo esc_js( __( 'Buscando turno…', 'convoca-shifts' ) ); ?>');
+					$.ajax({
+						url: convocaShiftsData.restUrl + '/apuntarse-proximo',
+						type: 'POST',
+						beforeSend: function(xhr) {
+							xhr.setRequestHeader('X-WP-Nonce', convocaShiftsData.nonce);
+						},
+						success: function(response) {
+							$btn.hide();
+							$msg.removeClass('convoca-shifts-error').addClass('convoca-shifts-success').text(response.message).show();
+							if (window.convocaShiftsCalendarInstance) {
+								window.convocaShiftsCalendarInstance.refetchEvents();
+							}
+						},
+						error: function(xhr) {
+							$btn.prop('disabled', false).html($btn.data('htmlOriginal'));
+							var res = xhr.responseJSON;
+							$msg.removeClass('convoca-shifts-success').addClass('convoca-shifts-error').text((res && res.message) ? res.message : '<?php echo esc_js( __( 'No se ha podido apuntar el turno. Inténtalo de nuevo.', 'convoca-shifts' ) ); ?>').show();
+						}
+					});
 				},
-				error: function(xhr) {
+				error: function() {
 					$btn.prop('disabled', false).html($btn.data('htmlOriginal'));
-					var res = xhr.responseJSON;
-					$msg.removeClass('convoca-shifts-success').addClass('convoca-shifts-error').text((res && res.message) ? res.message : '<?php echo esc_js( __( 'No se ha podido apuntar el turno. Inténtalo de nuevo.', 'convoca-shifts' ) ); ?>').show();
+					$msg.removeClass('convoca-shifts-success').addClass('convoca-shifts-error').text('<?php echo esc_js( __( 'No se ha podido cargar el turno. Recarga la página e inténtalo de nuevo.', 'convoca-shifts' ) ); ?>').show();
 				}
 			});
 		});
@@ -435,7 +458,7 @@ function convoca_shifts_caja_suscripcion(): string {
 	}
 
 	$salida  = '<div class="convoca-shifts-suscripcion convoca-box">';
-	$salida .= '<h3>' . esc_html__( 'Lleva tus turnos a tu calendario', 'convoca-shifts' ) . '</h3>';
+	$salida .= '<h2>' . esc_html__( 'Lleva tus turnos a tu calendario', 'convoca-shifts' ) . '</h2>';
 	$salida .= '<p>' . esc_html__( 'Pega esta dirección en tu calendario (en Google Calendar: «Otros calendarios» → «Suscribirse desde una URL») y tus turnos aparecerán y se actualizarán solos cuando haya cambios.', 'convoca-shifts' ) . '</p>';
 	$salida .= '<p><code class="convoca-shifts-suscripcion__url">' . esc_html( $url ) . '</code></p>';
 	$salida .= '<p><a class="convoca-btn" href="' . esc_url( $url ) . '">' . esc_html__( 'Descargar el calendario (.ics)', 'convoca-shifts' ) . '</a></p>';

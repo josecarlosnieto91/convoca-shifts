@@ -94,7 +94,7 @@ function convoca_shifts_estadisticas_page(): void {
 			<tbody>
 				<?php
 				if ( empty( $all_uids ) ) {
-					echo '<tr><td colspan="5">' . esc_html__( 'No hay voluntarios registrados aún.', 'convoca-shifts' ) . '</td></tr>';
+					echo '<tr><td colspan="7">' . esc_html__( 'No hay voluntarios registrados aún.', 'convoca-shifts' ) . '</td></tr>';
 				} else {
 					foreach ( $all_uids as $user_id ) {
 						$user = get_userdata( $user_id );
@@ -181,7 +181,7 @@ function convoca_shifts_estadisticas_page(): void {
 						<tr>
 							<td><?php echo esc_html( $log_fecha ); ?></td>
 							<td><strong><?php echo esc_html( $l_user_name ); ?></strong></td>
-							<td><span class="convoca-shifts-log-badge convoca-shifts-log-<?php echo esc_attr( $log->action ); ?>"><?php echo esc_html( $log->action ); ?></span></td>
+							<td><span class="convoca-shifts-log-badge convoca-shifts-log-<?php echo esc_attr( $log->action ); ?>"><?php echo esc_html( convoca_shifts_get_action_label( (string) $log->action ) ); ?></span></td>
 							<td><?php echo esc_html( $l_turno_title ); ?></td>
 						</tr>
 					<?php endforeach; ?>
@@ -352,6 +352,11 @@ function convoca_shifts_get_action_label( mixed $action ) {
 		'turno_liberado'      => __( 'Liberado', 'convoca-shifts' ),
 		'turno_asignado'      => __( 'Asignado (Admin)', 'convoca-shifts' ),
 		'turno_desasignado'   => __( 'Desasignado (Admin)', 'convoca-shifts' ),
+		'turno_actualizado'   => __( 'Actualizado', 'convoca-shifts' ),
+		'asistencia_bulk'     => __( 'Asistencia (en bloque)', 'convoca-shifts' ),
+		'conflicto_horario_detectado' => __( 'Conflicto de horario', 'convoca-shifts' ),
+		'exportacion_csv'     => __( 'Exportación CSV', 'convoca-shifts' ),
+		'log_debug_conflict'  => __( 'Conflicto (depuración)', 'convoca-shifts' ),
 		'asistencia_ok'       => __( 'Asistencia OK', 'convoca-shifts' ),
 		'asistencia_no'       => __( 'No asistió', 'convoca-shifts' ),
 		'voluntario_aprobado' => __( 'Voluntario Aprobado', 'convoca-shifts' ),

@@ -728,6 +728,8 @@ namespace {
     }
     if (!\function_exists('get_users')) { function get_users($args = []) { return []; } }
     if (!\function_exists('submit_button')) { function submit_button($t = 'Save', $c = 'primary', $n = 'submit', $w = true, $a = []) { echo '<button type="submit">' . \esc_html($t) . '</button>'; } }
+    if (!\function_exists('settings_fields')) { function settings_fields($grupo) {} }
+    if (!\function_exists('do_settings_sections')) { function do_settings_sections($pagina) {} }
     if (!\function_exists('wp_list_pluck')) {
         function wp_list_pluck($list, $field) {
             $r = [];

@@ -92,7 +92,6 @@ function convoca_shifts_settings_page(): void {
 	?>
 	<div class="wrap convoca-shifts-settings-wrap">
 		<div class="convoca-shifts-admin-header" style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px;">
-			<img src="<?php echo esc_url( CONVOCA_IMAGES_URL . 'logo.png' ); ?>" alt="Convoca Shifts" style="width: 80px; height: 80px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
 			<div>
 				<h1 style="margin: 0; padding: 0;"><?php esc_html_e( 'Ajustes de Convoca Shifts', 'convoca-shifts' ); ?></h1>
 				<p style="margin: 5px 0 0; color: #666; font-size: 1.1em;"><?php esc_html_e( 'Configuración del sistema de turnos y apertura', 'convoca-shifts' ); ?></p>
@@ -113,13 +112,13 @@ function convoca_shifts_settings_page(): void {
 
 				<div class="convoca-field">
 					<label for="convoca_shifts_calendar_page_url"><?php esc_html_e( 'URL de la página del Calendario', 'convoca-shifts' ); ?></label>
-					<input type="url" id="convoca_shifts_calendar_page_url" name="convoca_shifts_calendar_page_url" value="<?php echo esc_attr( get_option( 'convoca_shifts_calendar_page_url' ) ); ?>" placeholder="https://tuweb.com/calendario">.
+					<input type="url" id="convoca_shifts_calendar_page_url" name="convoca_shifts_calendar_page_url" value="<?php echo esc_attr( get_option( 'convoca_shifts_calendar_page_url' ) ); ?>" placeholder="https://tuweb.com/calendario">
 					<small class="convoca-small"><?php esc_html_e( 'URL donde has pegado el shortcode [convoca_calendario].', 'convoca-shifts' ); ?></small>
 				</div>
 
 				<div class="convoca-field">
 					<label for="convoca_shifts_access_page_url"><?php esc_html_e( 'URL de la página de Acceso', 'convoca-shifts' ); ?></label>
-					<input type="url" id="convoca_shifts_access_page_url" name="convoca_shifts_access_page_url" value="<?php echo esc_attr( get_option( 'convoca_shifts_access_page_url' ) ); ?>" placeholder="<?php echo esc_attr( wp_login_url() ); ?>">.
+					<input type="url" id="convoca_shifts_access_page_url" name="convoca_shifts_access_page_url" value="<?php echo esc_attr( get_option( 'convoca_shifts_access_page_url' ) ); ?>" placeholder="<?php echo esc_attr( wp_login_url() ); ?>">
 					<small class="convoca-small"><?php esc_html_e( 'A dónde va el visitante que pulsa «Ir a Acceso» en el calendario. Si lo dejas vacío, se usa la página de acceso de WordPress.', 'convoca-shifts' ); ?></small>
 				</div>
 
@@ -158,11 +157,11 @@ function convoca_shifts_settings_page(): void {
 				</form>
 
 				<div class="convoca-alert convoca-alert--info" style="display:block;margin-top:20px;margin-bottom:20px;">
-				<p><strong>💡 <?php esc_html_e( '¡Novedad!', 'convoca-shifts' ); ?></strong>: <?php esc_html_e( 'Ahora tienes dos nuevas formas de insertar el contenido: mediante **Bloques de Gutenberg** (recomendado para el editor moderno) o mediante **Widgets** (para barras laterales y pie de página). Ambos son más fáciles de configurar que los shortcodes.', 'convoca-shifts' ); ?></p>
+				<p><strong>💡 <?php esc_html_e( '¡Novedad!', 'convoca-shifts' ); ?></strong>: <?php esc_html_e( 'Ahora tienes dos nuevas formas de insertar el contenido: mediante Bloques de Gutenberg (recomendado para el editor moderno) o mediante Widgets (para barras laterales y pie de página). Ambos son más fáciles de configurar que los shortcodes.', 'convoca-shifts' ); ?></p>
 			</div>
 
 			<h2><?php esc_html_e( 'Guía de Bloques / Widgets / Shortcodes', 'convoca-shifts' ); ?></h2>
-			<p><?php esc_html_e( 'Puedes usar estos elementos como bloques de Gutenberg, widgets o mediante shortcodes:', 'convoca-shifts' ); ?></p>
+			<p><?php esc_html_e( 'Calendario, Próximos Turnos, Resumen Semanal y Botón Apuntarse tienen bloque de Gutenberg, widget y shortcode. La Suscripción solo se inserta con su shortcode.', 'convoca-shifts' ); ?></p>
 			<table class="widefat fixed striped">
 				<thead>
 					<tr>
@@ -193,7 +192,7 @@ function convoca_shifts_settings_page(): void {
 						<td><?php esc_html_e( 'Botón directo "Me apunto al siguiente turno libre".', 'convoca-shifts' ); ?></td>
 					</tr>
 					<tr>
-						<td><strong><?php esc_html_e( 'CST: Suscripción', 'convoca-shifts' ); ?></strong><br><small><code>centro-social/suscripcion</code></small></td>
+						<td><strong><?php esc_html_e( 'CST: Suscripción', 'convoca-shifts' ); ?></strong><br><small><?php esc_html_e( 'Solo shortcode', 'convoca-shifts' ); ?></small></td>
 						<td><code>[convoca_suscripcion_turnos]</code></td>
 						<td><?php esc_html_e( 'Enlace para suscribirse al calendario de turnos desde el móvil (iCal).', 'convoca-shifts' ); ?></td>
 					</tr>

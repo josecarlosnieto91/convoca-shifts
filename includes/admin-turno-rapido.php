@@ -167,7 +167,10 @@ function convoca_shifts_process_quick_add_turno(): void {
 add_action( 'admin_notices', 'Convoca\Shifts\convoca_shifts_turno_rapido_notices' );
 function convoca_shifts_turno_rapido_notices(): void {
 	$screen = get_current_screen();
-	if ( $screen && $screen->id === 'edit-centro_turno' && isset( $_GET['convoca_shifts_msg'] ) ) {
+	// El listado propio también recibe el aviso (issue #108): la redirección del listado nativo
+	// conserva la query y esta pantalla es la que se ve al crear con Turno Rápido.
+	$pantallas = array( 'edit-centro_turno', 'centro_turno_page_convoca-shifts-turnos-list' );
+	if ( $screen && in_array( $screen->id, $pantallas, true ) && isset( $_GET['convoca_shifts_msg'] ) ) {
 		if ( $_GET['convoca_shifts_msg'] === 'created' ) {
 			echo '<div class="convoca-alert convoca-alert--success" style="display:block;margin-bottom:20px;"><p>' . esc_html__( 'Turno creado correctamente.', 'convoca-shifts' ) . '</p></div>';
 		} elseif ( $_GET['convoca_shifts_msg'] === 'error' ) {

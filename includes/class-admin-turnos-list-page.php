@@ -76,7 +76,15 @@ class Admin_Turnos_List_Page {
 	public function redirect_native_list(): void {
 		global $typenow;
 		if ( $typenow === 'centro_turno' && ! isset( $_GET['page'] ) ) {
-			wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&page=convoca-shifts-turnos-list' ) );
+			// Se conservan los avisos de la redirección (issue #108): sin esto, crear un turno con
+			// Turno Rápido redirigía aquí y el `convoca_shifts_msg=created` se perdía por el camino.
+			$destino = admin_url( 'edit.php?post_type=centro_turno&page=convoca-shifts-turnos-list' );
+			foreach ( array( 'convoca_shifts_msg', 'convoca_shifts_err' ) as $clave ) {
+				if ( isset( $_GET[ $clave ] ) ) {
+					$destino = add_query_arg( $clave, sanitize_key( wp_unslash( (string) $_GET[ $clave ] ) ), $destino );
+				}
+			}
+			wp_safe_redirect( $destino );
 			exit;
 		}
 	}
