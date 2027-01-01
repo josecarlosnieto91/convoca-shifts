@@ -65,7 +65,8 @@ jQuery(document).ready(function ($) {
                 noEventsContent: function () {
                     var html = convocaShiftsData.msgNoEvents;
                     if (convocaShiftsData.canManage) {
-                        html += ' <a href="/wp-admin/edit.php?post_type=centro_turno&page=cst_generar_turnos">¿Te animas a crear una semana tipo?</a>';
+                        var urlGenerador = convocaShiftsData.adminUrl || '/wp-admin/edit.php?post_type=centro_turno&page=convoca_shifts_generar_turnos';
+                        html += ' <a href="' + urlGenerador + '">¿Te animas a crear una semana tipo?</a>';
                     }
                     return { html: html };
                 },
@@ -99,8 +100,17 @@ jQuery(document).ready(function ($) {
                             start: fetchInfo.startStr,
                             end: fetchInfo.endStr
                         },
+                        // La API REST de WordPress ignora la cookie si no hay nonce: sin esta cabecera el
+                        // calendario pedía los eventos como anónimo (sin responsable, apoyo ni notas) y
+                        // pinchar un turno libre no hacía nada (issue #103).
+                        beforeSend: function (xhr) {
+                            if (convocaShiftsData && convocaShiftsData.nonce) {
+                                xhr.setRequestHeader('X-WP-Nonce', convocaShiftsData.nonce);
+                            }
+                        },
                         success: function (response) {
                             successCallback(response);
+                            mostrarVacioSiProcede(calendar, response);
                             var $resumen = $('.convoca-shifts-resumen-turnos');
                             if ($resumen.length > 0) {
                                 var total = 0;
@@ -289,30 +299,62 @@ jQuery(document).ready(function ($) {
             var nextBtn = calendarEl.querySelector('.fc-next-button');
             if (prevBtn) prevBtn.setAttribute('aria-label', 'Anterior');
             if (nextBtn) nextBtn.setAttribute('aria-label', 'Siguiente');
-            // El área desplazable del calendario tiene que poder recorrerse con teclado y
-            // anunciarse como región; si no, axe marca scrollable-region-focusable (#40).
+            // El área desplazable del calendario tiene que poder recorrerse con teclado (#40), pero
+            // `role="region"` dentro de la <table> de FullCalendar rompe la semántica de la tabla (axe
+            // crítico aria-required-children / aria-required-parent, issue #105): dentro de la tabla
+            // solo se deja el tabindex; el nombre y el papel de región, solo fuera de ella.
             calendarEl.querySelectorAll('.fc-scroller, .fc-scroller-liquid-absolute').forEach(function (scroller) {
                 scroller.setAttribute('tabindex', '0');
-                scroller.setAttribute('role', 'region');
-                scroller.setAttribute('aria-label', 'Turnos del calendario. Usa las flechas para recorrerlos.');
+                if (!scroller.closest('table')) {
+                    scroller.setAttribute('role', 'region');
+                    scroller.setAttribute('aria-label', 'Turnos del calendario. Usa las flechas para recorrerlos.');
+                }
             });
             window.convocaShiftsCalendarInstance = calendar;
-
-            // Load Proximo Libre for summary
-            if ($('.convoca-shifts-proximo-libre').length > 0) {
-                $.ajax({
-                    url: convocaShiftsData.restUrl + '/proximo-libre',
-                    type: 'GET',
-                    // `.text()`, no `.html()` (shifts#87): el texto lo compone el servidor y lleva la fecha,
-                    // que sale de una meta escribible por REST. Con `.html()`, una fecha con marcado se
-                    // pintaba como marcado.
-                    success: function (response) { $('.convoca-shifts-proximo-libre').text(response.texto || ''); }
-                });
-            }
         });
     }
 
+    // Mensaje de vacío también en Mes y Semana (issue #111): FullCalendar solo pinta `noEventsContent`
+    // en la vista Lista. Se muestra un aviso encima del calendario cuando la vista no tiene turnos.
+    function mostrarVacioSiProcede(calendar, response) {
+        var $wrapper = $(calendar.el).closest('.convoca-shifts-calendario-wrapper');
+        if ($wrapper.length === 0) { return; }
+        $wrapper.find('.convoca-shifts-vacio').remove();
+        if (response && response.length === 0 && calendar.view.type !== 'listWeek') {
+            var html = convocaShiftsData.msgNoEvents;
+            if (convocaShiftsData.canManage) {
+                var urlGenerador = convocaShiftsData.adminUrl || '/wp-admin/edit.php?post_type=centro_turno&page=convoca_shifts_generar_turnos';
+                html += ' <a href="' + urlGenerador + '">¿Te animas a crear una semana tipo?</a>';
+            }
+            $wrapper.prepend('<p class="convoca-shifts-vacio" role="status">' + html + '</p>');
+        }
+    }
+
+    // Carga del próximo turno libre: va aparte de `initConvocaShiftsCalendar` para que
+    // `[convoca_resumen_turnos]` funcione también en páginas sin calendario (issue #110). Antes la
+    // petición vivía detrás del `return` de «no hay calendario» y el bloque se quedaba en «Cargando…».
+    function cargarProximoLibre() {
+        var $destino = $('.convoca-shifts-proximo-libre');
+        if ($destino.length === 0 || $destino.data('cargado') || typeof convocaShiftsData === 'undefined') { return; }
+        $destino.data('cargado', true);
+        $.ajax({
+            url: convocaShiftsData.restUrl + '/proximo-libre',
+            type: 'GET',
+            beforeSend: function (xhr) {
+                if (convocaShiftsData.nonce) { xhr.setRequestHeader('X-WP-Nonce', convocaShiftsData.nonce); }
+            },
+            // `.text()`, no `.html()` (shifts#87): el texto lo compone el servidor y lleva la fecha,
+            // que sale de una meta escribible por REST. Con `.html()`, una fecha con marcado se
+            // pintaba como marcado.
+            success: function (response) { $destino.text(response.texto || ''); },
+            error: function () { $destino.text(convocaShiftsData.msgError || ''); }
+        });
+    }
+
+    window.cargarProximoLibreConvoca = cargarProximoLibre;
+
     // Initial load
+    cargarProximoLibre();
     window.initConvocaShiftsCalendar(document);
 
     // MutationObserver to detect changes in the DOM

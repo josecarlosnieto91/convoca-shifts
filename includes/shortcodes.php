@@ -62,6 +62,7 @@ function convoca_shifts_register_scripts(): void {
 			'horaCierre'     => get_option( 'convoca_shifts_hora_cierre', '22:00' ),
 			'msgAdjusted'    => __( 'Este horario se sale del margen permitido del centro y ha sido ajustado.', 'convoca-shifts' ),
 			'msgNoEvents'    => __( 'Aún no hay turnos definidos para esta vista.', 'convoca-shifts' ),
+			'adminUrl'       => admin_url( 'edit.php?post_type=centro_turno&page=convoca_shifts_generar_turnos' ),
 		)
 	);
 }
