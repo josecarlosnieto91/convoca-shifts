@@ -1088,6 +1088,20 @@ function convoca_shifts_add_generar_turnos_menu(): void {
 	);
 }
 
+/**
+ * Opciones HTML del selector de monitor/a para el generador de semanas (issue #94).
+ *
+ * @param array<int, object{ID:int, display_name:string}> $monitores Personas de `Personas_Asignables::lista( 'monitor' )`.
+ * @return string
+ */
+function convoca_shifts_opciones_monitores_html( array $monitores ): string {
+	$html = '<option value="0">' . esc_html__( '— Monitor/a —', 'convoca-shifts' ) . '</option>';
+	foreach ( $monitores as $monitor ) {
+		$html .= '<option value="' . (int) $monitor->ID . '">' . esc_html( (string) $monitor->display_name ) . '</option>';
+	}
+	return $html;
+}
+
 function convoca_shifts_generar_turnos_page(): void {
 	if ( isset( $_POST['convoca_shifts_action'] ) && check_admin_referer( 'convoca_shifts_generar_turnos_action' ) ) {
 		if ( $_POST['convoca_shifts_action'] === 'duplicar_semana' ) {
@@ -1183,10 +1197,7 @@ function convoca_shifts_generar_turnos_page(): void {
 								$monitor_select_id = 'convoca_shifts_monitor_select_' . (int) $index;
 								echo '<label for="' . esc_attr( $monitor_select_id ) . '" class="screen-reader-text">' . esc_html( sprintf( /* translators: %s: nombre del día */ __( 'Monitor/a del %s', 'convoca-shifts' ), $nombre ) ) . '</label>';
 								echo '<select id="' . esc_attr( $monitor_select_id ) . '" name="dias[' . esc_attr( (string) $index ) . '][monitor_id]">';
-								echo '<option value="0">' . esc_html__( '— Monitor/a —', 'convoca-shifts' ) . '</option>';
-								foreach ( $monitores_semana as $monitor ) {
-									echo '<option value="' . (int) $monitor->ID . '">' . esc_html( (string) $monitor->display_name ) . '</option>';
-								}
+								echo convoca_shifts_opciones_monitores_html( $monitores_semana ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML propio, escapado dentro.
 								echo '</select>';
 								echo '</div>';
 								echo '<label><input type="checkbox" name="dias[' . esc_attr( (string) $index ) . '][apoyo]" value="1"> 🛟 Necesita apoyo</label>';

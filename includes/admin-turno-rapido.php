@@ -104,13 +104,52 @@ function convoca_shifts_quick_add_validar( string $date, string $h_start, string
 }
 
 /**
+ * Redirige con un código de error del alta rápida y corta (issue #99).
+ *
+ * @param string $codigo Código de error (se sanea; nunca es texto libre de la URL).
+ * @return void
+ */
+function convoca_shifts_quick_add_redir_error( string $codigo ): void {
+	wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&convoca_shifts_msg=error&convoca_shifts_err=' . rawurlencode( $codigo ) ) );
+	exit;
+}
+
+/**
+ * Código de error si `convoca_shifts_insert_turno()` no creó el turno, o null si lo creó.
+ *
+ * @param mixed $post_id Resultado de `convoca_shifts_insert_turno()`.
+ * @return string|null
+ */
+function convoca_shifts_quick_add_codigo_error( $post_id ): ?string {
+	if ( is_wp_error( $post_id ) ) {
+		return (string) $post_id->get_error_code();
+	}
+	return $post_id ? null : 'db_insert_error';
+}
+
+/**
+ * Registra el alta rápida y vuelve al listado con el aviso de éxito.
+ *
+ * @param int    $post_id  Turno creado.
+ * @param string $date     Fecha.
+ * @param string $h_start  Hora de inicio.
+ * @param string $h_end    Hora de fin.
+ * @return void
+ */
+function convoca_shifts_quick_add_tras_crear( int $post_id, string $date, string $h_start, string $h_end ): void {
+	convoca_shifts_log_activity( get_current_user_id(), $post_id, 'turno_creado', array( 'origen' => 'admin_rapido' ) );
+	\Convoca\Core\Logger::info( "Turno rápido creado para el día $date ($h_start - $h_end)", 'Turnos', $post_id );
+	wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&convoca_shifts_msg=created' ) );
+	exit;
+}
+
+/**
  * Handle the form submission for Quick Add Turno via admin-post.php.
  */
 add_action( 'admin_post_convoca_shifts_quick_add_turno', 'Convoca\Shifts\convoca_shifts_process_quick_add_turno' );
 function convoca_shifts_process_quick_add_turno(): void {
 	if ( ! isset( $_POST['convoca_shifts_quick_add_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['convoca_shifts_quick_add_nonce'] ), 'convoca_shifts_quick_add_action' ) ) {
-		wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&convoca_shifts_msg=error&convoca_shifts_err=nonce' ) );
-		exit;
+		convoca_shifts_quick_add_redir_error( 'nonce' );
 	}
 
 	if ( ! current_user_can( 'convoca_shifts_manage_turnos' ) ) {
@@ -125,8 +164,7 @@ function convoca_shifts_process_quick_add_turno(): void {
 
 	$error = convoca_shifts_quick_add_validar( $date, $h_start, $h_end, $estado );
 	if ( null !== $error ) {
-		wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&convoca_shifts_msg=error&convoca_shifts_err=' . rawurlencode( $error ) ) );
-		exit;
+		convoca_shifts_quick_add_redir_error( $error );
 	}
 
 	$post_id = convoca_shifts_insert_turno(
@@ -141,24 +179,14 @@ function convoca_shifts_process_quick_add_turno(): void {
 
 	// `convoca_shifts_insert_turno()` devuelve 0 cuando `wp_insert_post()` falla (issue #99): antes el
 	// `! is_wp_error()` daba por bueno el 0, registraba actividad sobre el turno 0 y anunciaba éxito.
-	if ( is_wp_error( $post_id ) || ! $post_id ) {
-		$codigo = is_wp_error( $post_id ) ? (string) $post_id->get_error_code() : 'db_insert_error';
+	$codigo = convoca_shifts_quick_add_codigo_error( $post_id );
+	if ( null !== $codigo ) {
 		// El **código**, no el mensaje (shifts#83): un texto libre en la URL se puede sustituir desde fuera
 		// y el panel lo pintaba con el aspecto de la aplicación.
-		wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&convoca_shifts_msg=error&convoca_shifts_err=' . rawurlencode( $codigo ) ) );
-		exit;
+		convoca_shifts_quick_add_redir_error( $codigo );
 	}
 
-	if ( function_exists( 'Convoca\Shifts\convoca_shifts_log_activity' ) ) {
-		convoca_shifts_log_activity( get_current_user_id(), $post_id, 'turno_creado', array( 'origen' => 'admin_rapido' ) );
-	}
-
-	if ( class_exists( 'Convoca\\Core\\Logger' ) ) {
-		\Convoca\Core\Logger::info( "Turno rápido creado para el día $date ($h_start - $h_end)", 'Turnos', $post_id );
-	}
-
-	wp_safe_redirect( admin_url( 'edit.php?post_type=centro_turno&convoca_shifts_msg=created' ) );
-	exit;
+	convoca_shifts_quick_add_tras_crear( (int) $post_id, $date, $h_start, $h_end );
 }
 
 /**
