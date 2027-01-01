@@ -37,7 +37,7 @@ convoca-core (obligatorio), convoca-members (recomendado), WordPress 6.4+, PHP 8
 
 ## Version
 
-2.5.68
+2.5.69
 
 ## Changelog
 

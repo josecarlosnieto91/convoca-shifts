@@ -1,3 +1,9 @@
+## [2.5.69] — 2027-01-02
+
+### Corregido
+
+- **Correcciones del banco Convoca 2027 (27 issues)**
+
 ## [2.5.68] — 2026-12-28
 
 ### Cambiado
