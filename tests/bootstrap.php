@@ -276,7 +276,16 @@ namespace {
     }
 
     if (!\function_exists('wp_date')) {
-        function wp_date($format, $ts = null) { return \date($format, $ts ?? \time()); }
+        /**
+         * Como WordPress: el timestamp es un instante y se pinta en la zona del sitio (`wp_timezone()`).
+         * Antes esto era `date($format, $ts)` y la zona se ignoraba, así que el desplazamiento de horas
+         * locales (issue #93) no se podía ver en la suite.
+         */
+        function wp_date($format, $ts = null) {
+            $ts = $ts ?? \time();
+            $dt = (new \DateTimeImmutable('@' . (int) $ts))->setTimezone(wp_timezone());
+            return $dt->format($format);
+        }
     }
 
     if (!\function_exists('get_the_title')) {
@@ -387,6 +396,9 @@ namespace {
     if (!\function_exists('esc_attr_e')) { function esc_attr_e($s, $d = 'default') { echo \esc_attr($s); } }
     if (!\function_exists('esc_html')) { function esc_html($s) { return \htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); } }
     if (!\function_exists('esc_attr')) { function esc_attr($s) { return \htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); } }
+    if (!\function_exists('esc_textarea')) { function esc_textarea($s) { return \htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); } }
+    if (!\function_exists('selected')) { function selected($selected, $current = true, $echo = true) { $r = ((string) $selected === (string) $current) ? " selected='selected'" : ''; if ($echo) { echo $r; } return $r; } }
+    if (!\function_exists('checked')) { function checked($checked, $current = true, $echo = true) { $r = ((string) $checked === (string) $current) ? " checked='checked'" : ''; if ($echo) { echo $r; } return $r; } }
     if (!\function_exists('esc_url')) { function esc_url($s) { return $s; } }
     if (!\function_exists('sanitize_text_field')) { function sanitize_text_field($s) { return \is_string($s) ? \trim($s) : ''; } }
     if (!\function_exists('sanitize_textarea_field')) { function sanitize_textarea_field($s) { return \is_string($s) ? \trim($s) : ''; } }

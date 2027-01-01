@@ -123,12 +123,11 @@ class Convoca_Shifts_Admin_Turno_Editor {
 		$fecha_inicio_meta = $is_edit ? get_post_meta( $post_id, '_fecha_inicio', true ) : '';
 		$post_date         = $post instanceof \WP_Post ? $post->post_date : '';
 
-		// Si no hay fecha guardada ni post del que tirar, el editor abre con la fecha actual.
-		$ts_inicio = $fecha_inicio_meta ? strtotime( (string) $fecha_inicio_meta ) : strtotime( $post_date );
-		$ts_inicio = false === $ts_inicio ? time() : $ts_inicio;
+		// La meta está en hora local del sitio: se lee tal cual, sin strtotime()+wp_date() (issue #93).
+		$dt_inicio = convoca_shifts_fecha_local( (string) ( $fecha_inicio_meta ?: $post_date ) );
 
-		$fecha    = $is_edit ? (string) wp_date( 'Y-m-d', $ts_inicio ) : (string) wp_date( 'Y-m-d' );
-		$hora_ini = $is_edit ? (string) wp_date( 'H:i', $ts_inicio ) : (string) wp_date( 'H:i' );
+		$fecha    = ( $is_edit && $dt_inicio ) ? $dt_inicio->format( 'Y-m-d' ) : (string) wp_date( 'Y-m-d' );
+		$hora_ini = ( $is_edit && $dt_inicio ) ? $dt_inicio->format( 'H:i' ) : (string) wp_date( 'H:i' );
 		$hora_fin = $is_edit ? ( get_post_meta( $post_id, '_hora_fin', true ) ?: '' ) : '';
 
 		$estado         = $is_edit ? get_post_meta( $post_id, '_estado', true ) : 'abierto_disponible';

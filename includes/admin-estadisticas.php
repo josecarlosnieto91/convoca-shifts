@@ -173,8 +173,13 @@ function convoca_shifts_estadisticas_page(): void {
 							$l_turno_title = $log->turno_id ? 'Turno ID: ' . $log->turno_id : '---';
 						}
 						?>
+						<?php
+						$dt_log = convoca_shifts_fecha_local( (string) $log->created_at );
+						/* translators: %s: fecha del registro (hora local del sitio). */
+						$log_fecha = $dt_log ? $dt_log->format( 'd/m/Y H:i' ) : (string) $log->created_at;
+						?>
 						<tr>
-							<td><?php echo esc_html( (string) wp_date( 'd/m/Y H:i', (int) strtotime( (string) $log->created_at ) ) ); ?></td>
+							<td><?php echo esc_html( $log_fecha ); ?></td>
 							<td><strong><?php echo esc_html( $l_user_name ); ?></strong></td>
 							<td><span class="convoca-shifts-log-badge convoca-shifts-log-<?php echo esc_attr( $log->action ); ?>"><?php echo esc_html( $log->action ); ?></span></td>
 							<td><?php echo esc_html( $l_turno_title ); ?></td>
@@ -258,7 +263,11 @@ function convoca_shifts_preload_voluntario_stats(): array {
 			'realizados'   => (int) $row->realizados,
 			'no_asistio'   => (int) $row->no_asistio,
 			'total_horas'  => 0,
-			'ultimo_turno' => $row->ultimo_turno_date ? wp_date( 'd/m/Y', strtotime( $row->ultimo_turno_date ) ) : '',
+			'ultimo_turno' => ( function ( $valor ) {
+				// La fecha de `_fecha_inicio` está en hora local del sitio (issue #93).
+				$dt = $valor ? convoca_shifts_fecha_local( (string) $valor ) : null;
+				return $dt ? $dt->format( 'd/m/Y' ) : '';
+			} )( $row->ultimo_turno_date ),
 		);
 	}
 

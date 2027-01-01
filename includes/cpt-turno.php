@@ -1511,6 +1511,33 @@ function convoca_shifts_save_actividad_meta( mixed $term_id ): void {
 	}
 }
 /**
+ * Lee una fecha/hora local del plugin (`Y-m-d H:i:s`, `Y-m-d H:i` o `Y-m-d`) como fecha en la zona del sitio.
+ *
+ * Las metas `_fecha_inicio` y `_hora_fin` se guardan en hora local del sitio (no UTC). `strtotime()` las
+ * interpreta como UTC porque WordPress fija esa zona, y `wp_date()` las vuelve a mover a la zona del sitio:
+ * el turno aparecía 1-2 h desplazado y podía cambiar de día (issue #93).
+ *
+ * @param string $valor Texto guardado.
+ * @return \DateTimeImmutable|null Fecha en la zona del sitio, o null si no se puede leer.
+ */
+function convoca_shifts_fecha_local( string $valor ): ?\DateTimeImmutable {
+	$valor = trim( $valor );
+	if ( '' === $valor ) {
+		return null;
+	}
+
+	$tz = wp_timezone();
+	foreach ( array( 'Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d' ) as $formato ) {
+		$dt = \DateTimeImmutable::createFromFormat( '!' . $formato, $valor, $tz );
+		if ( false !== $dt && $dt->format( $formato ) === $valor ) {
+			return $dt;
+		}
+	}
+
+	return null;
+}
+
+/**
  * Helper to centralize turno creation logic.
  *
  * @return mixed

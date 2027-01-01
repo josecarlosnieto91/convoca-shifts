@@ -106,8 +106,10 @@ class Admin_Turnos_List extends \WP_List_Table {
 	 */
 	protected function column_fecha( $item ): string {
 		$fecha = get_post_meta( $item->ID, '_fecha_inicio', true );
-		if ( $fecha ) {
-			return esc_html( (string) wp_date( 'd/m/Y', (int) strtotime( (string) $fecha ) ) );
+		// La meta está en hora local del sitio: se pinta tal cual (issue #93).
+		$dt = $fecha ? convoca_shifts_fecha_local( (string) $fecha ) : null;
+		if ( $dt ) {
+			return esc_html( $dt->format( 'd/m/Y' ) );
 		}
 		return '—';
 	}
@@ -120,8 +122,9 @@ class Admin_Turnos_List extends \WP_List_Table {
 	protected function column_hora( $item ): string {
 		$fecha_ini = get_post_meta( $item->ID, '_fecha_inicio', true );
 		$hora_fin  = get_post_meta( $item->ID, '_hora_fin', true );
-		if ( $fecha_ini ) {
-			$hora_ini = (string) wp_date( 'H:i', (int) strtotime( (string) $fecha_ini ) );
+		$dt        = $fecha_ini ? convoca_shifts_fecha_local( (string) $fecha_ini ) : null;
+		if ( $dt ) {
+			$hora_ini = $dt->format( 'H:i' );
 			return $hora_fin ? esc_html( "$hora_ini - $hora_fin" ) : esc_html( $hora_ini );
 		}
 		return '—';

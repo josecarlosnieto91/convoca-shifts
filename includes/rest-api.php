@@ -678,17 +678,18 @@ function convoca_shifts_rest_apuntarse_proximo( WP_REST_Request $request ) {
 	$nombre      = convoca_shifts_nombre_visible( $user_info );
 	$title       = convoca_shifts_prop_texto( $turno_post, 'post_title' );
 	$fecha_turno = get_post_meta( $turno_id, '_fecha_inicio', true );
-	// Antes se hacía wp_date() sobre el resultado de strtotime() SIN comprobarlo: con la fecha
-	// mal formada («2026-10-23 :00») strtotime devuelve false y el aviso salía «del  a las » (shifts#20).
+	// La fecha está en hora local del sitio: se lee con DateTimeImmutable en wp_timezone() (issue #93),
+	// no con strtotime()+wp_date() (que la releía como UTC y la desplazaba 1-2 h).
 	$sin_hora = (bool) get_post_meta( $turno_id, '_sin_hora', true );
-	$ts       = $fecha_turno ? strtotime( $fecha_turno ) : false;
-	if ( $ts && ! $sin_hora ) {
-		$date = wp_date( 'd/m/Y', $ts ) . ' ' . __( 'a las', 'convoca-shifts' ) . ' ' . wp_date( 'H:i', $ts );
-	} elseif ( $ts ) {
+	$dt       = $fecha_turno ? convoca_shifts_fecha_local( (string) $fecha_turno ) : null;
+	if ( $dt && ! $sin_hora ) {
+		$date = $dt->format( 'd/m/Y' ) . ' ' . __( 'a las', 'convoca-shifts' ) . ' ' . $dt->format( 'H:i' );
+	} elseif ( $dt ) {
 		// Turno sin hora: se dice el día y no se inventa una hora.
-		$date = wp_date( 'd/m/Y', $ts );
-	} elseif ( $fecha_turno && strlen( $fecha_turno ) >= 10 && false !== strtotime( substr( $fecha_turno, 0, 10 ) ) ) {
-		$date = wp_date( 'd/m/Y', (int) strtotime( substr( $fecha_turno, 0, 10 ) ) );
+		$date = $dt->format( 'd/m/Y' );
+	} elseif ( $fecha_turno && strlen( (string) $fecha_turno ) >= 10 ) {
+		$dt_dia = convoca_shifts_fecha_local( substr( (string) $fecha_turno, 0, 10 ) );
+		$date   = $dt_dia ? $dt_dia->format( 'd/m/Y' ) : convoca_shifts_prop_texto( $turno_post, 'post_date' );
 	} else {
 		$date = convoca_shifts_prop_texto( $turno_post, 'post_date' );
 	}
