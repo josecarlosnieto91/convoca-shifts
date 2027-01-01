@@ -815,6 +815,21 @@ namespace {
         }
     }
 
+    // ─── WP_User class ───────────────────────────────────
+
+    if (!\class_exists('WP_User')) {
+        /** Usuario mínimo, para las rutas que exigen `instanceof WP_User` (p. ej. privacidad). */
+        class WP_User {
+            public $ID = 0;
+            public $display_name = '';
+            public $first_name = '';
+            public $user_email = '';
+            public $user_login = '';
+            public $roles = array();
+            public function __construct($id = 0) { $this->ID = (int) $id; }
+        }
+    }
+
     // ─── WP_Error class ───────────────────────────────────
 
     if (!\class_exists('WP_Error')) {
