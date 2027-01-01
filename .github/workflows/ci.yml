@@ -296,8 +296,11 @@ jobs:
           casos = list(raiz.iter('testcase'))
           saltados = [c for c in casos if c.find('skipped') is not None]
           print(f"casos: {len(casos)} · ejecutados: {len(casos)-len(saltados)} · saltados: {len(saltados)}")
-          if len(saltados) == len(casos):
-              raise SystemExit("::error::todos los casos se han saltado: la suite no probó nada")
+          if saltados:
+              motivos = "\n".join(f"  - {c.get('class')}::{c.get('name')}: {c.find('skipped').get('message','')}" for c in saltados)
+              raise SystemExit(f"::error::hay {len(saltados)} caso(s) saltado(s) en la suite de integración: {motivos}")
+          if not casos:
+              raise SystemExit("::error::no hay casos en la suite de integración")
           PY
   higiene:
     name: Higiene de datos
