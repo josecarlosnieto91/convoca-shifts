@@ -1517,94 +1517,94 @@ msgstr ""
 msgid "Cantidad de turnos:"
 msgstr ""
 
-#: includes/shortcodes.php:96
+#: includes/shortcodes.php:66
 msgid "Hoy"
 msgstr ""
 
-#: includes/shortcodes.php:97
+#: includes/shortcodes.php:67
 msgid "Mes"
 msgstr ""
 
-#: includes/shortcodes.php:98
+#: includes/shortcodes.php:68
 msgid "Semana"
 msgstr ""
 
-#: includes/shortcodes.php:99
+#: includes/shortcodes.php:69
 msgid "Lista"
 msgstr ""
 
 #, php-format
-#: includes/shortcodes.php:100
+#: includes/shortcodes.php:70
 msgid "+ %s más"
 msgstr ""
 
-#: includes/shortcodes.php:101
+#: includes/shortcodes.php:71
 msgid "Anterior"
 msgstr ""
 
-#: includes/shortcodes.php:102
+#: includes/shortcodes.php:72
 msgid "Siguiente"
 msgstr ""
 
-#: includes/shortcodes.php:103
+#: includes/shortcodes.php:73
 msgid "Turnos del calendario. Usa las flechas para recorrerlos."
 msgstr ""
 
-#: includes/shortcodes.php:104
+#: includes/shortcodes.php:74
 msgid "¿Te animas a crear una semana tipo?"
 msgstr ""
 
 #, php-format
-#: includes/shortcodes.php:105
+#: includes/shortcodes.php:75
 msgid "📅 En esta vista hay <strong>%1$d turnos sin cubrir</strong> de %2$d en total."
 msgstr ""
 
-#: includes/shortcodes.php:106
+#: includes/shortcodes.php:76
 msgid "📅 No hay turnos definidos en esta vista."
 msgstr ""
 
-#: includes/shortcodes.php:107
+#: includes/shortcodes.php:77
 msgid "🛟 Apoyo"
 msgstr ""
 
-#: includes/shortcodes.php:108
+#: includes/shortcodes.php:78
 msgid "Este turno necesita apoyo (sin llaves / acompañamiento)"
 msgstr ""
 
-#: includes/shortcodes.php:110
+#: includes/shortcodes.php:80
 msgid "Monitor:"
 msgstr ""
 
-#: includes/shortcodes.php:111
+#: includes/shortcodes.php:81
 msgid "🌐 Más información"
 msgstr ""
 
-#: includes/shortcodes.php:112
+#: includes/shortcodes.php:82
 msgid "Liberar mi turno"
 msgstr ""
 
-#: includes/shortcodes.php:114
+#: includes/shortcodes.php:84
 msgid "⚠️ Este turno se solapa con otro turno que ya tienes asignado. ¿Aún quieres apuntarte?"
 msgstr ""
 
 #, php-format
-#: includes/shortcodes.php:115
+#: includes/shortcodes.php:85
 msgid "Crear Turno: %s"
 msgstr ""
 
-#: includes/shortcodes.php:116
+#: includes/shortcodes.php:86
 msgid "Guardando..."
 msgstr ""
 
-#: includes/shortcodes.php:118
+#: includes/shortcodes.php:88
 msgid "La hora de fin debe ser posterior a la de inicio."
 msgstr ""
 
 #, php-format
-#: includes/shortcodes.php:119
+#: includes/shortcodes.php:89
 msgid "El horario de disponibilidad del centro es de %1$s a %2$s. Se ha ajustado el turno automáticamente."
 msgstr ""
 
-#: includes/shortcodes.php:171
+#: includes/shortcodes.php:180
 msgid "Actividad interna"
 msgstr ""
