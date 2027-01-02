@@ -407,6 +407,9 @@ namespace {
     }
 
     if (!\function_exists('__')) { function __($s, $d = 'default') { return $s; } }
+    // Locale del sitio en las pruebas: por defecto es_ES; `$GLOBALS['_sh_locale']` lo cambia.
+    if (!\function_exists('determine_locale')) { function determine_locale() { return (string) ($GLOBALS['_sh_locale'] ?? 'es_ES'); } }
+    if (!\function_exists('get_locale')) { function get_locale() { return (string) ($GLOBALS['_sh_locale'] ?? 'es_ES'); } }
     if (!\function_exists('_x')) { function _x($s, $c, $d = 'default') { return $s; } }
     if (!\function_exists('esc_html__')) { function esc_html__($s, $d = 'default') { return $s; } }
     if (!\function_exists('esc_attr__')) { function esc_attr__($s, $d = 'default') { return $s; } }
