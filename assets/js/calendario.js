@@ -50,27 +50,27 @@ jQuery(document).ready(function ($) {
                         localStorage.setItem('convoca_shifts_calendar_view_' + calendarEl.id, dateInfo.view.type);
                     }
                 },
-                locale: 'es',
+                locale: convocaShiftsData.locale || 'es',
                 headerToolbar: {
                     left: 'prev,next today',
                     center: 'title',
                     right: 'dayGridMonth,timeGridWeek,listWeek'
                 },
                 buttonText: {
-                    today: 'Hoy',
-                    month: 'Mes',
-                    week: 'Semana',
-                    list: 'Lista'
+                    today: convocaShiftsData.i18n.today,
+                    month: convocaShiftsData.i18n.month,
+                    week: convocaShiftsData.i18n.week,
+                    list: convocaShiftsData.i18n.list
                 },
                 firstDay: 1,
                 dayMaxEvents: 2,
-                moreLinkText: function (n) { return '+ ' + n + ' más'; },
+                moreLinkText: function (n) { return convocaShiftsData.i18n.more.replace('%s', n); },
                 eventDisplay: 'block',
                 noEventsContent: function () {
                     var html = convocaShiftsData.msgNoEvents;
                     if (convocaShiftsData.canManage) {
                         var urlGenerador = convocaShiftsData.adminUrl || '/wp-admin/edit.php?post_type=centro_turno&page=convoca_shifts_generar_turnos';
-                        html += ' <a href="' + urlGenerador + '">¿Te animas a crear una semana tipo?</a>';
+                        html += ' <a href="' + urlGenerador + '">' + convocaShiftsData.i18n.createWeek + '</a>';
                     }
                     return { html: html };
                 },
@@ -128,9 +128,9 @@ jQuery(document).ready(function ($) {
                                     }
                                 });
                                 if (total > 0) {
-                                    $resumen.html('📅 En esta vista hay <strong>' + sin_cubrir + ' turnos sin cubrir</strong> de ' + total + ' en total.');
+                                    $resumen.html(convocaShiftsData.i18n.summaryWithShifts.replace('%1$d', sin_cubrir).replace('%2$d', total));
                                 } else {
-                                    $resumen.html('📅 No hay turnos definidos en esta vista.');
+                                    $resumen.html(convocaShiftsData.i18n.summaryEmpty);
                                 }
                             }
                         },
@@ -150,15 +150,15 @@ jQuery(document).ready(function ($) {
                     if (props.necesita_apoyo === 1) {
                         var titleEl = $el.find('.fc-event-title, .fc-list-event-title');
                         if (titleEl.length) {
-                            titleEl.append(' <span class="convoca-shifts-badge-apoyo" title="Este turno necesita apoyo (sin llaves / acompañamiento)">🛟 Apoyo</span>');
+                            titleEl.append(' <span class="convoca-shifts-badge-apoyo" title="' + convocaShiftsData.i18n.supportTitle + '">' + convocaShiftsData.i18n.supportBadge + '</span>');
                         }
                     }
 
                     if (props.estado === 'abierto_ocupado') {
                         if (isList) {
                             var details = [];
-                            if (props.actividad) details.push('<b>Actividad:</b> ' + props.actividad);
-                            if (props.monitor) details.push('<b>Monitor:</b> ' + props.monitor);
+                            if (props.actividad) details.push('<b>' + convocaShiftsData.i18n.activity + '</b> ' + props.actividad);
+                            if (props.monitor) details.push('<b>' + convocaShiftsData.i18n.monitor + '</b> ' + props.monitor);
                             if (details.length) {
                                 $el.find('.fc-list-event-title').append(' <span class="convoca-shifts-resp-inline">(' + details.join(' | ') + ')</span>');
                             }
@@ -189,7 +189,7 @@ jQuery(document).ready(function ($) {
                     }
 
                     if (props.actividad_url) {
-                        var linkHtml = '<a href="' + props.actividad_url + '" target="_blank" class="convoca-shifts-event-link" onclick="event.stopPropagation();">🌐 Más información</a>';
+                        var linkHtml = '<a href="' + props.actividad_url + '" target="_blank" class="convoca-shifts-event-link" onclick="event.stopPropagation();">' + convocaShiftsData.i18n.moreInfo + '</a>';
                         if (isList) {
                             $el.find('.fc-list-event-title').append(' ' + linkHtml);
                         } else {
@@ -208,7 +208,7 @@ jQuery(document).ready(function ($) {
                     }
 
                     if (convocaShiftsData.canManage && props.estado === 'abierto_disponible' && (props.es_mio === true || (props.responsable_id !== undefined && Number(props.responsable_id) === Number(convocaShiftsData.userId)))) {
-                        var btnHtml = '<button class="convoca-shifts-event-action convoca-shifts-btn-liberar" title="Liberar mi turno">Liberar mi turno</button>';
+                        var btnHtml = '<button class="convoca-shifts-event-action convoca-shifts-btn-liberar" title="' + convocaShiftsData.i18n.releaseShift + '">' + convocaShiftsData.i18n.releaseShift + '</button>';
                         if (isList) {
                             $el.find('.fc-list-event-title').append(btnHtml);
                         } else {
@@ -248,10 +248,10 @@ jQuery(document).ready(function ($) {
                     if (props.estado === 'abierto_ocupado' && props.actividad_url) { window.open(props.actividad_url, '_blank'); return; }
                     if (!convocaShiftsData.canManage) { console.log('CST: blocked by canManage'); return; }
                     if (props.estado === 'abierto_disponible' && props.libre === true) {
-                        if (convocaShiftsData.confirmSignup && !confirm('¿Te apuntas a este turno? Serás responsable de abrir el centro.')) return;
+                        if (convocaShiftsData.confirmSignup && !confirm(convocaShiftsData.i18n.signupConfirm)) return;
                         // Overlap check
                         if (convocaShiftsData.userId > 0 && hasOverlap(event)) {
-                            if (!confirm('⚠️ Este turno se solapa con otro turno que ya tienes asignado. ¿Aún quieres apuntarte?')) return;
+                            if (!confirm(convocaShiftsData.i18n.overlapConfirm)) return;
                         }
                         var $el = $(info.el);
                         $el.css('opacity', '0.5'); $el.css('pointer-events', 'none');
@@ -284,7 +284,7 @@ jQuery(document).ready(function ($) {
                     if (info.date < today) return;
                     const modal = $('#convoca-shifts-frontend-modal');
                     const dateStr = info.dateStr;
-                    $('#convoca-shifts-fe-modal-title').text('Crear Turno: ' + info.date.toLocaleDateString());
+                    $('#convoca-shifts-fe-modal-title').text(convocaShiftsData.i18n.createTitle.replace('%s', info.date.toLocaleDateString(convocaShiftsData.locale || undefined)));
                     $('.convoca-shifts-preset-btn').removeClass('active');
                     $('.convoca-shifts-preset-btn[data-start="10:00"]').addClass('active');
                     $('#convoca-shifts-custom-time-fields').hide();
@@ -303,8 +303,8 @@ jQuery(document).ready(function ($) {
             });
             var prevBtn = calendarEl.querySelector('.fc-prev-button');
             var nextBtn = calendarEl.querySelector('.fc-next-button');
-            if (prevBtn) prevBtn.setAttribute('aria-label', 'Anterior');
-            if (nextBtn) nextBtn.setAttribute('aria-label', 'Siguiente');
+            if (prevBtn) prevBtn.setAttribute('aria-label', convocaShiftsData.i18n.prev);
+            if (nextBtn) nextBtn.setAttribute('aria-label', convocaShiftsData.i18n.next);
             // El área desplazable del calendario tiene que poder recorrerse con teclado (#40), pero
             // dentro de la <table> de FullCalendar no se puede meter un elemento enfocable: axe marca
             // `aria-required-children` crítico (issue #105). Si el scroller vive dentro de la tabla,
@@ -315,12 +315,12 @@ jQuery(document).ready(function ($) {
                 scrollerFueraDeTabla = scroller;
                 scroller.setAttribute('tabindex', '0');
                 scroller.setAttribute('role', 'region');
-                scroller.setAttribute('aria-label', 'Turnos del calendario. Usa las flechas para recorrerlos.');
+                scroller.setAttribute('aria-label', convocaShiftsData.i18n.calendarRegion);
             });
             if (!scrollerFueraDeTabla) {
                 calendarEl.setAttribute('tabindex', '0');
                 calendarEl.setAttribute('role', 'region');
-                calendarEl.setAttribute('aria-label', 'Turnos del calendario. Usa las flechas para recorrerlos.');
+                calendarEl.setAttribute('aria-label', convocaShiftsData.i18n.calendarRegion);
             }
             window.convocaShiftsCalendarInstance = calendar;
         });
@@ -336,7 +336,7 @@ jQuery(document).ready(function ($) {
             var html = convocaShiftsData.msgNoEvents;
             if (convocaShiftsData.canManage) {
                 var urlGenerador = convocaShiftsData.adminUrl || '/wp-admin/edit.php?post_type=centro_turno&page=convoca_shifts_generar_turnos';
-                html += ' <a href="' + urlGenerador + '">¿Te animas a crear una semana tipo?</a>';
+                html += ' <a href="' + urlGenerador + '">' + convocaShiftsData.i18n.createWeek + '</a>';
             }
             $wrapper.prepend('<p class="convoca-shifts-vacio" role="status">' + html + '</p>');
         }
@@ -432,16 +432,16 @@ jQuery(document).ready(function ($) {
         let adjusted = false;
         if (h_start < limitOpen) { h_start = limitOpen; adjusted = true; }
         if (h_end > limitClose) { h_end = limitClose; adjusted = true; }
-        if (h_start >= h_end) { alert('La hora de fin debe ser posterior a la de inicio.'); return; }
+        if (h_start >= h_end) { alert(convocaShiftsData.i18n.endAfterStart); return; }
         if (adjusted) {
-            alert('El horario de disponibilidad del centro es de ' + limitOpen + ' a ' + limitClose + '. Se ha ajustado el turno automáticamente.');
+            alert(convocaShiftsData.i18n.scheduleOutOfRange.replace('%1$s', limitOpen).replace('%2$s', limitClose));
             $('#fe_h_start').val(h_start); $('#fe_h_end').val(h_end); return;
         }
         const data = {
             date: modal.data('date'), h_start: h_start, h_end: h_end,
             estado: $('#fe_estado').val(), apoyo: $('#fe_apoyo').is(':checked')
         };
-        $btn.prop('disabled', true).text('Guardando...');
+        $btn.prop('disabled', true).text(convocaShiftsData.i18n.saving);
         $.ajax({
             url: convocaShiftsData.restUrl + '/crear',
             type: 'POST',
@@ -453,7 +453,7 @@ jQuery(document).ready(function ($) {
                 $('#fe_apoyo').prop('checked', false);
             },
             error: function (xhr) { alert(convocaShiftsData.errorCrear); },
-            complete: function () { $btn.prop('disabled', false).text('Guardar Turno'); }
+            complete: function () { $btn.prop('disabled', false).text(convocaShiftsData.i18n.save); }
         });
     });
 });

@@ -1213,3 +1213,95 @@ msgstr "Displays a list of the upcoming shifts."
 #: includes/widgets.php:187
 msgid "Cantidad de turnos:"
 msgstr "Number of shifts:"
+
+#: includes/shortcodes.php:96
+msgid "Hoy"
+msgstr "Today"
+
+#: includes/shortcodes.php:97
+msgid "Mes"
+msgstr "Month"
+
+#: includes/shortcodes.php:98
+msgid "Semana"
+msgstr "Week"
+
+#: includes/shortcodes.php:99
+msgid "Lista"
+msgstr "List"
+
+#, php-format
+#: includes/shortcodes.php:100
+msgid "+ %s más"
+msgstr "+ %s more"
+
+#: includes/shortcodes.php:101
+msgid "Anterior"
+msgstr "Previous"
+
+#: includes/shortcodes.php:102
+msgid "Siguiente"
+msgstr "Next"
+
+#: includes/shortcodes.php:103
+msgid "Turnos del calendario. Usa las flechas para recorrerlos."
+msgstr "Calendar shifts. Use the arrow keys to browse them."
+
+#: includes/shortcodes.php:104
+msgid "¿Te animas a crear una semana tipo?"
+msgstr "How about creating a recurring week template?"
+
+#, php-format
+#: includes/shortcodes.php:105
+msgid "📅 En esta vista hay <strong>%1$d turnos sin cubrir</strong> de %2$d en total."
+msgstr "📅 In this view there are <strong>%1$d uncovered shifts</strong> out of %2$d in total."
+
+#: includes/shortcodes.php:106
+msgid "📅 No hay turnos definidos en esta vista."
+msgstr "📅 No shifts are defined for this view."
+
+#: includes/shortcodes.php:107
+msgid "🛟 Apoyo"
+msgstr "🛟 Support"
+
+#: includes/shortcodes.php:108
+msgid "Este turno necesita apoyo (sin llaves / acompañamiento)"
+msgstr "This shift needs support (no keys / assistance)"
+
+#: includes/shortcodes.php:110
+msgid "Monitor:"
+msgstr "Monitor:"
+
+#: includes/shortcodes.php:111
+msgid "🌐 Más información"
+msgstr "🌐 More information"
+
+#: includes/shortcodes.php:112
+msgid "Liberar mi turno"
+msgstr "Release my shift"
+
+#: includes/shortcodes.php:114
+msgid "⚠️ Este turno se solapa con otro turno que ya tienes asignado. ¿Aún quieres apuntarte?"
+msgstr "⚠️ This shift overlaps another shift already assigned to you. Do you still want to sign up?"
+
+#, php-format
+#: includes/shortcodes.php:115
+msgid "Crear Turno: %s"
+msgstr "Create Shift: %s"
+
+#: includes/shortcodes.php:116
+msgid "Guardando..."
+msgstr "Saving..."
+
+#: includes/shortcodes.php:118
+msgid "La hora de fin debe ser posterior a la de inicio."
+msgstr "The end time must be later than the start time."
+
+#, php-format
+#: includes/shortcodes.php:119
+msgid "El horario de disponibilidad del centro es de %1$s a %2$s. Se ha ajustado el turno automáticamente."
+msgstr "The center is available from %1$s to %2$s. The shift has been adjusted automatically."
+
+#: includes/shortcodes.php:171
+msgid "Actividad interna"
+msgstr "Internal activity"

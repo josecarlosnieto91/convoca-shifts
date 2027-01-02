@@ -30,6 +30,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 // Hook to register scripts properly.
 add_action( 'init', 'Convoca\Shifts\convoca_shifts_register_scripts' );
 
+/**
+ * Código de idioma que entienden FullCalendar e `Intl` (BCP 47) a partir del locale de WordPress.
+ *
+ * WordPress usa `en_US` y `Intl` espera `en-US`: con guion bajo lanza `RangeError` y el calendario
+ * se queda sin pintar. De un locale con variante (`de_DE_formal`) solo viajan idioma y país.
+ *
+ * @param string|null $locale Locale de WordPress; si es null se pregunta al sitio.
+ * @return string
+ */
+function convoca_shifts_locale_calendario( ?string $locale = null ): string {
+	if ( null === $locale ) {
+		$locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
+	}
+
+	$partes = explode( '_', (string) $locale );
+	$idioma = strtolower( (string) preg_replace( '/[^A-Za-z]/', '', $partes[0] ) );
+	if ( '' === $idioma ) {
+		return 'es';
+	}
+	if ( isset( $partes[1] ) && preg_match( '/^[A-Za-z]{2}$/', $partes[1] ) ) {
+		return $idioma . '-' . strtoupper( $partes[1] );
+	}
+
+	return $idioma;
+}
+
 function convoca_shifts_register_scripts(): void {
 	wp_register_style( 'convoca-shifts-style', CONVOCA_SHIFTS_URL . 'assets/css/estilo.css', array( 'convoca-core' ), CONVOCA_SHIFTS_VERSION );
 	// `dashicons` se encola donde de verdad se usa un icono: el botón de apuntarse
@@ -52,6 +78,7 @@ function convoca_shifts_register_scripts(): void {
 			'isLogged'       => is_user_logged_in(),
 			'userId'         => get_current_user_id(),
 			'canManage'      => current_user_can( 'gestionar_mis_turnos' ) || current_user_can( 'manage_options' ),
+			'locale'         => convoca_shifts_locale_calendario(),
 			'msgConfirm'     => __( '¿Quieres cubrir este turno?', 'convoca-shifts' ),
 			'msgCancel'      => __( '¿Quieres dejar este turno libre?', 'convoca-shifts' ),
 			'msgError'       => __( 'Hubo un error, por favor recarga la página.', 'convoca-shifts' ),
@@ -63,6 +90,34 @@ function convoca_shifts_register_scripts(): void {
 			'msgAdjusted'    => __( 'Este horario se sale del margen permitido del centro y ha sido ajustado.', 'convoca-shifts' ),
 			'msgNoEvents'    => __( 'Aún no hay turnos definidos para esta vista.', 'convoca-shifts' ),
 			'adminUrl'       => admin_url( 'edit.php?post_type=centro_turno&page=convoca_shifts_generar_turnos' ),
+			// Textos del calendario del front: sin esto, el locale EN heredaba el castellano fijo
+			// del JS (meses, botones, aria-labels, diálogos y leyenda).
+			'i18n'           => array(
+				'today'              => __( 'Hoy', 'convoca-shifts' ),
+				'month'              => __( 'Mes', 'convoca-shifts' ),
+				'week'               => __( 'Semana', 'convoca-shifts' ),
+				'list'               => __( 'Lista', 'convoca-shifts' ),
+				'more'               => __( '+ %s más', 'convoca-shifts' ),
+				'prev'               => __( 'Anterior', 'convoca-shifts' ),
+				'next'               => __( 'Siguiente', 'convoca-shifts' ),
+				'calendarRegion'     => __( 'Turnos del calendario. Usa las flechas para recorrerlos.', 'convoca-shifts' ),
+				'createWeek'         => __( '¿Te animas a crear una semana tipo?', 'convoca-shifts' ),
+				'summaryWithShifts'  => __( '📅 En esta vista hay <strong>%1$d turnos sin cubrir</strong> de %2$d en total.', 'convoca-shifts' ),
+				'summaryEmpty'       => __( '📅 No hay turnos definidos en esta vista.', 'convoca-shifts' ),
+				'supportBadge'       => __( '🛟 Apoyo', 'convoca-shifts' ),
+				'supportTitle'       => __( 'Este turno necesita apoyo (sin llaves / acompañamiento)', 'convoca-shifts' ),
+				'activity'           => __( 'Actividad:', 'convoca-shifts' ),
+				'monitor'            => __( 'Monitor:', 'convoca-shifts' ),
+				'moreInfo'           => __( '🌐 Más información', 'convoca-shifts' ),
+				'releaseShift'       => __( 'Liberar mi turno', 'convoca-shifts' ),
+				'signupConfirm'      => __( '¿Te apuntas a este turno? Serás responsable de abrir el centro.', 'convoca-shifts' ),
+				'overlapConfirm'     => __( '⚠️ Este turno se solapa con otro turno que ya tienes asignado. ¿Aún quieres apuntarte?', 'convoca-shifts' ),
+				'createTitle'        => __( 'Crear Turno: %s', 'convoca-shifts' ),
+				'saving'             => __( 'Guardando...', 'convoca-shifts' ),
+				'save'               => __( 'Guardar Turno', 'convoca-shifts' ),
+				'endAfterStart'      => __( 'La hora de fin debe ser posterior a la de inicio.', 'convoca-shifts' ),
+				'scheduleOutOfRange' => __( 'El horario de disponibilidad del centro es de %1$s a %2$s. Se ha ajustado el turno automáticamente.', 'convoca-shifts' ),
+			),
 		)
 	);
 }
@@ -111,10 +166,10 @@ function convoca_shifts_calendario_centro() {
 	?>
 	<div id="convoca-shifts-calendario-container" class="convoca-shifts-calendario-wrapper">
 		<div class="convoca-shifts-leyenda">
-			<span class="convoca-shifts-leyenda-item"><span class="convoca-shifts-dot convoca-shifts-dot-green"></span> Cubierto</span>
-			<span class="convoca-shifts-leyenda-item"><span class="convoca-shifts-dot convoca-shifts-dot-yellow"></span> Pendiente</span>
-			<span class="convoca-shifts-leyenda-item"><span class="convoca-shifts-dot convoca-shifts-dot-blue"></span> Actividad interna</span>
-			<span class="convoca-shifts-leyenda-item"><span class="convoca-shifts-dot convoca-shifts-dot-red"></span> Cerrado</span>
+			<span class="convoca-shifts-leyenda-item"><span class="convoca-shifts-dot convoca-shifts-dot-green"></span> <?php esc_html_e( 'Cubierto', 'convoca-shifts' ); ?></span>
+			<span class="convoca-shifts-leyenda-item"><span class="convoca-shifts-dot convoca-shifts-dot-yellow"></span> <?php esc_html_e( 'Pendiente', 'convoca-shifts' ); ?></span>
+			<span class="convoca-shifts-leyenda-item"><span class="convoca-shifts-dot convoca-shifts-dot-blue"></span> <?php esc_html_e( 'Actividad interna', 'convoca-shifts' ); ?></span>
+			<span class="convoca-shifts-leyenda-item"><span class="convoca-shifts-dot convoca-shifts-dot-red"></span> <?php esc_html_e( 'Cerrado', 'convoca-shifts' ); ?></span>
 		</div>
 		<div id="convoca-shifts-calendario"></div>
 	</div>

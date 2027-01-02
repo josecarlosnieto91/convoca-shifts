@@ -31,7 +31,8 @@ final class CalendarioFocoTest extends TestCase {
 		self::assertStringContainsString( "if (scroller.closest('table')) { return; }", $js, 'nada tabbable dentro de la tabla' );
 		self::assertStringContainsString( "calendarEl.setAttribute('tabindex', '0')", $js, 'el contenedor del calendario recibe el foco' );
 		self::assertStringContainsString( "setAttribute('role', 'region')", $js );
-		self::assertStringContainsString( 'Turnos del calendario. Usa las flechas para recorrerlos.', $js );
+		self::assertStringContainsString( "setAttribute('aria-label', convocaShiftsData.i18n.calendarRegion)", $js );
+		self::assertStringNotContainsString( 'Turnos del calendario.', $js, 'el nombre accesible ya no se escribe a mano en castellano' );
 	}
 
 	/**
